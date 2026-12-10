@@ -622,7 +622,12 @@ function trPane(pane) {
     const btn = $('.tr-form button', pane);
     btn.disabled = true;
     out.innerHTML = `<p class="muted">Translating…</p>`;
-    T.setProgressListener((p) => { if (p.total) out.innerHTML = `<p class="muted">Loading the on-device translator… ${Math.round((p.loaded / p.total) * 100)}%</p>`; });
+    // The on-device model is only used when online translation isn't available; the first use downloads it.
+    const saved = await T.modelReady(dictState.tdir);
+    const what = saved ? 'Loading the on-device translator…'
+      : (navigator.onLine && set().mt !== 'device' ? 'Online translation didn’t answer, so the on-device translator is downloading' : 'Downloading the on-device translator')
+        + ' (about 100 MB, only the first time)…';
+    T.setProgressListener((p) => { if (p.total) out.innerHTML = `<p class="muted">${what} ${Math.round((p.loaded / p.total) * 100)}%</p>`; });
     try {
       const r = await T.translate(text, dictState.tdir);
       const vi = dictState.tdir === 'en-vi';
