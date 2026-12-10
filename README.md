@@ -9,7 +9,7 @@ An installable web app (PWA) for iPhone, Android and Mac. It works offline after
 The site is served by GitHub Pages from the `gh-pages` branch, which holds the contents of `app/`. After editing, bump `VERSION` in `app/sw.js`, commit, then:
 
 ```bash
-git push origin main && git push origin $(git subtree split --prefix app):gh-pages --force
+git push origin main && git push origin $(git subtree split --prefix app):refs/heads/gh-pages
 ```
 
 ## What's in it
