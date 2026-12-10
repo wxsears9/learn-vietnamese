@@ -1,5 +1,5 @@
 import * as S from './store.js';
-import { toneHTML, esc, checkVi, fold, toneOf, TONES, attachTelex, WORD_RE, normAnswer } from './viet.js';
+import { toneHTML, esc, checkVi, fold, toneOf, TONES, attachTelex, WORD_RE, normAnswer, hasViMarks } from './viet.js';
 import { speak, canSpeak, viVoices, canListen, listen, voicesReady } from './speech.js';
 import * as D from './dict.js';
 import * as T from './translate.js';
@@ -32,6 +32,7 @@ const allLessonIds = UNITS.flatMap((u) => u.lessons);
 
 const playBtn = (text, label = 'Play') => `<button class="play" data-say="${esc(text)}" aria-label="${label}: ${esc(text)}">${ICON.play}</button>`;
 const viHTML = (t) => `<span class="vi" lang="vi">${toneHTML(t)}</span>`;
+const starBtn = (on) => `<button class="icon-btn fav" aria-pressed="${on}" aria-label="Favourite" title="Favourite">${ICON.star}</button>`;
 
 const ICON = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
@@ -40,6 +41,7 @@ const ICON = {
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
 };
 
 document.addEventListener('click', (e) => {
@@ -520,11 +522,11 @@ let dictState = { q: '', mode: 'auto', tab: 'dict', tdir: 'en-vi', ttext: '' };
 route(/^\/dict$/, () => {
   view.innerHTML = `
     <header class="page-head"><h1>Dictionary</h1></header>
-    <div class="seg" role="tablist"><button role="tab" data-tab="dict">Words</button><button role="tab" data-tab="tr">Sentences</button></div>
+    <div class="seg" role="tablist"><button role="tab" data-tab="dict">Words</button><button role="tab" data-tab="tr">Sentences</button><button role="tab" data-tab="saved">Saved</button></div>
     <div class="dict-pane"></div>`;
   const pane = $('.dict-pane', view);
   const tabs = $$('.seg [data-tab]', view);
-  const showTab = (t) => { dictState.tab = t; tabs.forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === t)); t === 'dict' ? dictPane(pane) : trPane(pane); };
+  const showTab = (t) => { dictState.tab = t; tabs.forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === t)); t === 'dict' ? dictPane(pane) : t === 'tr' ? trPane(pane) : savedPane(pane); };
   tabs.forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
   showTab(dictState.tab);
 });
@@ -561,22 +563,26 @@ function dictPane(pane) {
   if (matchMedia('(pointer: fine)').matches) q.focus();
 }
 function dictEmpty() {
+  const recent = [...new Set(S.histList().filter((it) => it.kind === 'w').map((it) => it.head))].slice(0, 8);
+  const chips = (ws) => ws.map((w) => `<button class="chip" data-q="${esc(w)}" lang="vi">${esc(w)}</button>`).join('');
   return `<div class="empty"><p>Look up over 100,000 English words and 40,000 Vietnamese words. It all works offline once downloaded.</p>
-    <p class="try">Try ${['hello', 'cảm ơn', 'delicious', 'nhà', 'beautiful', 'đi'].map((w) => `<button class="chip" data-q="${esc(w)}" lang="vi">${esc(w)}</button>`).join('')}</p></div>`;
+    ${recent.length ? `<p class="try">Recent ${chips(recent)}</p>` : `<p class="try">Try ${chips(['hello', 'cảm ơn', 'delicious', 'nhà', 'beautiful', 'đi'])}</p>`}</div>`;
 }
 document.addEventListener('click', (e) => {
   const c = e.target.closest('.chip[data-q]');
   if (c) { const q = $('.q'); if (q) { q.value = c.dataset.q; q.dispatchEvent(new Event('input')); } }
 });
 
-function entryView(pane, e) {
+function entryView(pane, e, back = { label: 'Results', go: () => dictPane(pane) }) {
   const isVi = e.dir === 've';
+  const item = { kind: 'w', dir: e.dir, head: e.head, gloss: D.gloss(e).slice(0, 160) };
+  S.addHistory(item); Y.scheduleSync();
   const firstDef = (e.body || '').split('\n').find((l) => l.startsWith('- '))?.slice(2) || e.also?.split(', ')[0] || '';
   const firstViDef = firstDef.split(/[,;]/)[0].replace(/\([^)]*\)/g, '').trim();
   pane.innerHTML = `
-    <button class="btn ghost back-res">${ICON.back} Results</button>
+    <button class="btn ghost back-res">${ICON.back} ${back.label}</button>
     <article class="entry">
-      <header><h2>${isVi ? viHTML(e.head) : esc(e.head)}</h2>${e.ipa ? `<span class="ipa">${esc(e.ipa)}</span>` : ''}${isVi ? playBtn(e.head) : ''}</header>
+      <header><h2>${isVi ? viHTML(e.head) : esc(e.head)}</h2>${e.ipa ? `<span class="ipa">${esc(e.ipa)}</span>` : ''}${isVi ? playBtn(e.head) : ''}${starBtn(S.isFav(item))}</header>
       ${D.renderBody(e) || ''}
       ${isVi && e.also ? `<h4 class="pos">Also translates as</h4><p class="also">${e.also.split(', ').map((w) => `<button class="link-btn" data-en="${esc(w)}">${esc(w)}</button>`).join(', ')}</p>` : ''}
       <form class="save">
@@ -585,7 +591,8 @@ function entryView(pane, e) {
         <button class="btn primary">Save flashcard</button><span class="saved" aria-live="polite"></span>
       </form>
     </article>`;
-  $('.back-res', pane).onclick = () => dictPane(pane);
+  $('.back-res', pane).onclick = back.go;
+  $('.entry .fav', pane).onclick = (ev) => { ev.currentTarget.setAttribute('aria-pressed', S.toggleFav(item)); Y.scheduleSync(); };
   $$('.link-btn', pane).forEach((b) => (b.onclick = async () => { const r = await D.search(b.dataset.en, 'ev', 5); const hit = r.find((x) => x.head.toLowerCase() === b.dataset.en.toLowerCase()) || r[0]; if (hit) entryView(pane, hit); }));
   const f = $('form.save', pane);
   attachTelex(f.vi, () => set().telex);
@@ -598,6 +605,45 @@ function entryView(pane, e) {
     $('button', f).disabled = true;
   };
   window.scrollTo(0, 0);
+}
+
+function savedPane(pane) {
+  const favs = S.favList(), hist = S.histList();
+  const row = (it, i, list) => {
+    const head = it.kind === 'w'
+      ? (it.dir === 've' ? viHTML(it.head) : `<span>${esc(it.head)}</span>`)
+      : (it.tdir === 'vi-en' ? viHTML(it.text) : `<span>${esc(it.text)}</span>`);
+    const tag = it.kind === 'w' ? (it.dir === 've' ? 'VI' : 'EN') : it.tdir === 'vi-en' ? 'VI → EN' : 'EN → VI';
+    const sub = it.kind === 'w' ? it.gloss || '' : it.tr;
+    const subVi = it.kind === 'w' ? it.dir === 'ev' : it.tdir === 'en-vi';
+    return `<li><button data-l="${list}" data-i="${i}"><span class="rh">${head}<span class="dir">${tag}</span></span><span class="rg"${subVi ? ' lang="vi"' : ''}>${esc(sub)}</span></button></li>`;
+  };
+  pane.innerHTML = `
+    <section class="saved-sec"><h2>Favourites</h2>
+      ${favs.length ? `<ul class="res-list">${favs.map((it, i) => row(it, i, 'f')).join('')}</ul>` : '<p class="muted">Tap the star on a word or a translation to keep it here.</p>'}</section>
+    <section class="saved-sec"><div class="sec-row"><h2>History</h2>${hist.length ? '<button class="btn ghost small clear-hist">Clear history</button>' : ''}</div>
+      ${hist.length ? `<ul class="res-list">${hist.map((it, i) => row(it, i, 'h')).join('')}</ul>` : '<p class="muted">Words you look up and sentences you translate show up here.</p>'}</section>
+    <p class="err-line error" hidden></p>`;
+  $$('.res-list button', pane).forEach((b) => (b.onclick = () => openSaved(pane, (b.dataset.l === 'f' ? favs : hist)[+b.dataset.i])));
+  $('.clear-hist', pane)?.addEventListener('click', () => {
+    if (!confirm('Clear your dictionary history? Favourites are kept.')) return;
+    S.clearHistory(); Y.scheduleSync(); savedPane(pane);
+  });
+}
+async function openSaved(pane, it) {
+  if (it.kind === 's') {
+    Object.assign(dictState, { tdir: it.tdir, ttext: it.text, tres: { text: it.text, tr: it.tr, tdir: it.tdir } });
+    $('.seg [data-tab=tr]').click();
+    return;
+  }
+  try {
+    const r = await D.search(it.head, it.dir, 20);
+    const hit = r.find((x) => x.head === it.head) || r.find((x) => x.head.toLowerCase() === it.head.toLowerCase());
+    if (hit) { entryView(pane, hit, { label: 'Saved', go: () => savedPane(pane) }); return; }
+  } catch {}
+  const err = $('.err-line', pane);
+  err.textContent = `“${it.head}” isn't on this device yet. Connect to the internet, or download the dictionary in Settings.`;
+  err.hidden = false;
 }
 
 function trPane(pane) {
@@ -614,6 +660,24 @@ function trPane(pane) {
   $('.swap', pane).onclick = () => { dictState.tdir = dictState.tdir === 'en-vi' ? 'vi-en' : 'en-vi'; setDir(); out.innerHTML = ''; };
   inp.oninput = () => (dictState.ttext = inp.value);
   const note = $('.engine-note', pane);
+  const showResult = (text, trText, tdir, how) => {
+    const vi = tdir === 'en-vi';
+    const item = { kind: 's', tdir, text, tr: trText };
+    const noMarks = tdir === 'vi-en' && !hasViMarks(text);
+    out.innerHTML = `<div class="tr-result"><p class="${vi ? 'big-ish' : ''}">${vi ? viHTML(trText) : esc(trText)}</p><div class="tr-actions">${vi ? playBtn(trText) : playBtn(text)}${starBtn(S.isFav(item))}</div></div>
+      <p class="engine">${how}. Machine translation can be wrong; check key words in the dictionary.</p>
+      ${noMarks ? `<p class="hint-line">Without accents some words can be misread: <span lang="vi">ban</span> could be <span lang="vi">bạn, bàn, bán</span> or <span lang="vi">bận</span>. Add accents for a better translation${set().telex ? ' (with Telex, type <b>banj</b> for <span lang="vi">bạn</span>)' : ''}.</p>` : ''}
+      ${text.length < 60 && trText.length < 80 ? '<button class="btn ghost save-tr">Save as flashcard</button>' : ''}`;
+    $('.fav', out).onclick = (ev) => { ev.currentTarget.setAttribute('aria-pressed', S.toggleFav(item)); Y.scheduleSync(); };
+    $('.save-tr', out)?.addEventListener('click', (ev) => {
+      S.addCustom(vi ? trText : text, vi ? text : trText); Y.scheduleSync();
+      ev.target.textContent = 'Saved'; ev.target.disabled = true;
+    });
+  };
+  // opened from the Saved tab: show the stored translation without translating again
+  const pre = dictState.tres;
+  dictState.tres = null;
+  if (pre && pre.tdir === dictState.tdir && pre.text === inp.value.trim()) showResult(pre.text, pre.tr, pre.tdir, 'Saved translation');
   T.allModelsReady().then((ok) => { note.textContent = navigator.onLine ? (ok ? 'Online, with on-device backup' : 'Online') : ok ? 'On this device' : 'Offline translator not downloaded'; });
   $('.tr-form', pane).onsubmit = async (e) => {
     e.preventDefault();
@@ -629,15 +693,10 @@ function trPane(pane) {
         + ' (about 100 MB, only the first time)…';
     T.setProgressListener((p) => { if (p.total) out.innerHTML = `<p class="muted">${what} ${Math.round((p.loaded / p.total) * 100)}%</p>`; });
     try {
-      const r = await T.translate(text, dictState.tdir);
-      const vi = dictState.tdir === 'en-vi';
-      out.innerHTML = `<div class="tr-result"><p class="${vi ? 'big-ish' : ''}">${vi ? viHTML(r.text) : esc(r.text)}</p>${vi ? playBtn(r.text) : playBtn(text)}</div>
-        <p class="engine">${r.engine === 'online' ? 'Translated online (MyMemory)' : 'Translated on this device'}. Machine translation can be wrong; check key words in the dictionary.</p>
-        ${text.length < 60 && r.text.length < 80 ? '<button class="btn ghost save-tr">Save as flashcard</button>' : ''}`;
-      $('.save-tr', out)?.addEventListener('click', (ev) => {
-        S.addCustom(vi ? r.text : text, vi ? text : r.text); Y.scheduleSync();
-        ev.target.textContent = 'Saved'; ev.target.disabled = true;
-      });
+      const tdir = dictState.tdir;
+      const r = await T.translate(text, tdir);
+      S.addHistory({ kind: 's', tdir, text, tr: r.text }); Y.scheduleSync();
+      showResult(text, r.text, tdir, r.engine === 'online' ? 'Translated online (MyMemory)' : 'Translated on this device');
     } catch (err) {
       out.innerHTML = `<p class="error">${esc(err.message)}</p>`;
     } finally { btn.disabled = false; T.setProgressListener(null); }

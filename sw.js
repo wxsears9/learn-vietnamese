@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever app files change so phones pick up the update.
-const VERSION = 'v6';
+const VERSION = 'v8';
 const SHELL = `htv-shell-${VERSION}`;
 const DICT = 'htv-dict-v2'; // keep in step with DICT_CACHE in js/dict.js
 const VENDOR = 'htv-vendor-v1';
@@ -15,8 +15,18 @@ const SHELL_FILES = [
   'fonts/bvp-800-latin.woff2', 'fonts/bvp-800-latin-ext.woff2', 'fonts/bvp-800-vietnamese.woff2',
 ];
 
+// Each version saves its own complete copy of the app. The ?v= query makes GitHub Pages' cache hand over the files
+// from this deploy rather than a copy it kept from the last one, so old and new files never get mixed.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(SHELL);
+    await Promise.all(SHELL_FILES.map(async (f) => {
+      const r = await fetch(new Request(`${f}?v=${VERSION}`, { cache: 'reload' }));
+      if (!r.ok) throw new Error(`Couldn't save ${f}`);
+      await cache.put(new URL(f, self.registration.scope).href, r);
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (e) => {
@@ -38,19 +48,20 @@ self.addEventListener('fetch', (e) => {
   } else if (path.includes('/vendor/')) {
     e.respondWith(cacheFirst(VENDOR, e.request));
   } else if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(SHELL).then((c) => c.put('index.html', copy)); return r; })
-      .catch(() => caches.match('index.html', { ignoreSearch: true })));
+    // the page itself also comes from this version's copy, to match its scripts
+    e.respondWith((async () => (await (await caches.open(SHELL)).match('index.html')) || fetch(e.request))());
   } else {
-    // app files: fresh from the network when it answers quickly, otherwise the saved copy
+    // App files come from this version's saved copy, so they always match each other. A new version is fetched
+    // whole when it installs, and the page switches to it at a quiet moment (see app.js).
     e.respondWith((async () => {
       const cache = await caches.open(SHELL);
-      const net = fetch(e.request, { cache: 'no-cache' }).then((r) => { if (r.ok) cache.put(e.request, r.clone()); return r; }).catch(() => null);
-      const timeout = new Promise((res) => setTimeout(() => res(null), 2500));
-      const first = await Promise.race([net, timeout]);
-      if (first) return first;
       const hit = await cache.match(e.request, { ignoreSearch: true });
-      if (hit) { e.waitUntil(net); return hit; }
-      return (await net) || new Response('Offline', { status: 503 });
+      if (hit) return hit;
+      try {
+        const r = await fetch(e.request);
+        if (r.ok) cache.put(e.request, r.clone());
+        return r;
+      } catch { return new Response('Offline', { status: 503 }); }
     })());
   }
 });
