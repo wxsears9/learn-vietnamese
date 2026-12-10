@@ -20,7 +20,7 @@ git push origin main && git push origin $(git subtree split --prefix app):refs/h
 - **Flashcards with spaced repetition** (SM-2 style): words from finished lessons, plus any word you save from the dictionary.
 - **Practice**: tone trainer, listening, speaking (pronunciation check needs internet), sentence builder, spelling, mixed quiz.
 - **Daily goal, XP and streak.**
-- **Dictionary**: 108,853 English→Vietnamese and 137,409 Vietnamese→English entries, fully offline. Accents are optional when searching.
+- **Dictionary**: 106,065 English→Vietnamese and 40,093 Vietnamese→English entries, fully offline. Accents are optional when searching. Vietnamese→English comes mainly from Wiktionary; each English entry starts with its common translations (hand-checked for the most frequent words in `tools/common_en_vi.tsv`, otherwise picked where Wiktionary and FVDP agree).
 - **Sentence translator**: online through MyMemory, or on the device with OPUS-MT models (about 210 MB, works with no internet).
 - **Telex typing**: type Vietnamese on any keyboard (`tieengs vieetj` → `tiếng việt`).
 - **Sync between phone and Mac**: progress is stored in one private GitHub Gist, using a token that has only the `gist` permission. Export/import backup also works without sync.
@@ -34,7 +34,8 @@ app/                 the whole website (deploy this folder)
   dict/              dictionary shards built by tools/build_dict.py
   vendor/transformers/  transformers.js 3.8.1 + ONNX runtime (on-device translation)
   sw.js              offline caching (bump VERSION when you change files)
-tools/build_dict.py  rebuilds dict/ from the FVDP source files
+tools/build_dict.py  rebuilds dict/ from FVDP, Wiktionary (kaikki.org JSONL), the lesson words and tools/common_en_vi.tsv
+tools/export_lesson_words.mjs  exports the lesson vocabulary for build_dict.py
 ```
 
 ## Run locally
@@ -53,7 +54,7 @@ The app has to be served over HTTPS (for example GitHub Pages) to install and wo
 - **Mac (Safari 17+)**: open the site, choose **File → Add to Dock**.
 - **Chrome / Edge / Android**: use the install icon in the address bar or the menu.
 
-Then open the app, go to **Settings → Offline**, and download the dictionary (22 MB) and the sentence translator (about 210 MB).
+Then open the app, go to **Settings → Offline**, and download the dictionary (26 MB) and the sentence translator (about 210 MB).
 
 For voices, make sure a Vietnamese voice is installed:
 - iPhone: Settings → Accessibility → Spoken Content → Voices → Vietnamese.
@@ -61,6 +62,6 @@ For voices, make sure a Vietnamese voice is installed:
 
 ## Credits
 
-- Dictionary: Free Vietnamese Dictionary Project (Hồ Ngọc Đức and contributors), GPL.
+- Dictionary: Wiktionary (CC BY-SA 4.0, via kaikki.org) and the Free Vietnamese Dictionary Project (Hồ Ngọc Đức and contributors), GPL.
 - Translation models: Helsinki-NLP OPUS-MT (`Xenova/opus-mt-en-vi`, `Xenova/opus-mt-vi-en`), CC-BY 4.0.
 - transformers.js (Apache-2.0), Be Vietnam Pro font (OFL).

@@ -1,0 +1,537 @@
+# Hand-checked headline translations for the most common English words.
+# These replace the automatic "common translations" line; the full FVDP entry still
+# follows underneath. Format: english<TAB>vietnamese; vietnamese; ...
+# Mark regional words with (Southern) / (Northern).
+a	một
+an	một
+of	của
+to	đến; tới; cho; để
+in	ở; trong; vào
+for	cho; để; trong (một khoảng thời gian)
+on	trên; vào (ngày)
+with	với; cùng
+at	ở; tại; lúc
+by	bởi; bằng; gần
+from	từ
+as	như; là (với tư cách)
+about	về; khoảng
+into	vào; vào trong
+over	qua; trên; hơn; xong
+under	dưới; ở dưới
+between	giữa
+through	qua; xuyên qua
+after	sau; sau khi
+before	trước; trước khi
+up	lên; trên
+down	xuống; dưới
+out	ra; ngoài
+off	tắt; khỏi
+than	hơn
+and	và; với
+or	hoặc; hay
+but	nhưng; mà
+if	nếu
+because	vì; bởi vì
+so	nên; vậy; quá
+when	khi; khi nào; bao giờ
+where	ở đâu; đâu; nơi
+what	gì; cái gì
+which	nào; cái nào
+who	ai
+why	tại sao; sao
+how	thế nào; như thế nào; làm sao
+this	này; cái này; đây
+that	đó; kia; ấy; mà
+these	những … này
+those	những … đó; những … kia
+it	nó; cái đó
+i	tôi; mình
+me	tôi; mình
+my	của tôi
+we	chúng tôi; chúng ta; mình
+us	chúng tôi; chúng ta
+our	của chúng tôi; của chúng ta
+you	bạn; anh; chị; em
+your	của bạn
+he	anh ấy; ông ấy; nó
+him	anh ấy; ông ấy; nó
+his	của anh ấy; của ông ấy
+she	chị ấy; cô ấy; bà ấy
+her	chị ấy; cô ấy; của cô ấy
+they	họ; chúng nó
+them	họ; chúng nó
+their	của họ
+be	là; ở; thì
+is	là; ở; thì
+are	là; ở; thì
+was	là; đã là; đã ở
+were	là; đã là; đã ở
+am	là
+have	có; phải (have to)
+has	có
+had	đã có
+do	làm
+does	làm
+did	đã làm
+will	sẽ; ý chí
+would	sẽ; muốn (would like)
+can	có thể; được; lon, hộp (a can)
+could	có thể
+may	có thể; có lẽ
+might	có lẽ; có thể
+must	phải
+should	nên
+not	không; chưa
+no	không
+yes	vâng; dạ (Southern); có; ừ
+all	tất cả; mọi
+any	bất kỳ; nào
+some	một vài; một số; một ít
+each	mỗi
+every	mọi; mỗi
+both	cả hai
+other	khác
+another	một … khác; thêm một
+more	hơn; nữa; thêm
+most	nhất; hầu hết
+many	nhiều
+much	nhiều
+very	rất; lắm
+too	cũng; quá
+also	cũng
+only	chỉ; thôi
+just	vừa mới; chỉ
+even	thậm chí; ngay cả; chẵn (số chẵn)
+here	ở đây; đây
+there	ở đó; đó; có (there is)
+now	bây giờ; hiện nay
+then	rồi; sau đó; lúc đó; thì
+again	lại; một lần nữa
+one	một
+two	hai
+first	đầu tiên; thứ nhất; trước tiên
+last	cuối cùng; trước (last week = tuần trước); kéo dài
+next	tiếp theo; sau (next week = tuần sau); bên cạnh
+new	mới
+old	cũ; già (people)
+good	tốt; ngon (food); giỏi (skilled); hay
+bad	xấu; tệ; dở
+great	tuyệt; lớn; vĩ đại
+big	to; lớn
+small	nhỏ
+long	dài; lâu
+high	cao
+real	thật; thực
+right	đúng; phải; bên phải; quyền
+left	trái; bên trái
+well	tốt; giỏi; khỏe; giếng (a well)
+same	giống nhau; cùng
+own	của riêng; tự
+free	tự do; miễn phí; rảnh
+full	đầy; no (after eating); đầy đủ
+open	mở
+close	đóng; gần
+like	thích; như; giống
+get	được; lấy; nhận
+go	đi
+come	đến; tới
+make	làm; tạo ra; khiến
+take	lấy; cầm; mang; đưa
+give	cho; đưa
+see	thấy; nhìn thấy; xem
+look	nhìn; xem; trông (có vẻ)
+know	biết
+think	nghĩ
+want	muốn
+need	cần
+use	dùng; sử dụng
+find	tìm thấy; tìm ra
+say	nói
+tell	nói; kể; bảo
+ask	hỏi; xin
+work	làm việc; công việc
+call	gọi; gọi điện
+try	thử; cố gắng
+help	giúp; giúp đỡ
+read	đọc
+write	viết
+buy	mua
+sell	bán
+pay	trả tiền; thanh toán
+send	gửi
+show	cho xem; chỉ; buổi biểu diễn
+set	bộ; đặt; cài đặt
+put	đặt; để
+keep	giữ
+let	để; cho phép
+leave	rời; đi; để lại
+book	sách; đặt (book a room = đặt phòng)
+order	gọi món; đặt hàng; thứ tự
+check	kiểm tra
+click	nhấp; bấm
+search	tìm kiếm
+post	bài đăng; đăng; bưu điện
+file	tệp; tập tin; hồ sơ
+web	trang web; mạng; mạng nhện
+site	trang web; địa điểm
+page	trang
+link	đường dẫn; liên kết
+online	trực tuyến; trên mạng
+email	thư điện tử; email
+message	tin nhắn; thông điệp
+information	thông tin
+service	dịch vụ; phục vụ
+support	hỗ trợ; ủng hộ
+security	an ninh; an toàn; bảo mật
+privacy	sự riêng tư; quyền riêng tư
+user	người dùng
+member	thành viên
+contact	liên lạc; liên hệ
+business	kinh doanh; doanh nghiệp; công việc
+company	công ty
+office	văn phòng
+policy	chính sách
+report	báo cáo
+review	đánh giá; xem lại; ôn tập
+design	thiết kế
+development	sự phát triển
+management	quản lý
+system	hệ thống
+program	chương trình
+data	dữ liệu
+type	loại; kiểu; gõ (chữ)
+item	món; mặt hàng; mục
+list	danh sách
+line	đường; dòng; hàng
+number	số
+price	giá
+date	ngày; hẹn hò
+time	thời gian; lần; giờ
+day	ngày; ban ngày
+year	năm
+week	tuần
+month	tháng
+life	cuộc sống; đời sống; cuộc đời
+people	người; mọi người; nhân dân
+person	người
+man	đàn ông; người
+woman	phụ nữ; đàn bà
+women	phụ nữ
+child	trẻ em; đứa trẻ; con
+world	thế giới
+family	gia đình
+home	nhà
+house	nhà; ngôi nhà
+city	thành phố
+state	tình trạng; bang; nhà nước
+school	trường; trường học
+top	đỉnh; trên cùng; áo (clothing)
+back	lưng; phía sau; trở lại
+part	phần; bộ phận
+area	khu vực; vùng; diện tích
+way	đường; cách
+case	trường hợp; vụ; hộp, vỏ
+code	mã
+sign	dấu hiệu; biển báo; ký (tên)
+section	phần; mục
+found	thành lập
+available	có sẵn; còn (hàng); rảnh
+public	công cộng; công khai; công chúng
+local	địa phương
+national	quốc gia
+special	đặc biệt
+general	chung; tổng quát; tướng (army)
+rice	cơm (cooked); gạo (uncooked); lúa (the plant)
+water	nước
+eat	ăn
+drink	uống; đồ uống
+food	đồ ăn; thức ăn; món ăn
+pig	heo (Southern); lợn (Northern)
+pork	thịt heo (Southern); thịt lợn (Northern)
+beef	thịt bò
+chicken	gà; thịt gà
+fish	cá
+dog	chó; con chó
+cat	mèo; con mèo
+love	yêu; tình yêu
+money	tiền
+friend	bạn; bạn bè
+sorry	xin lỗi
+please	làm ơn; vui lòng; xin
+thanks	cảm ơn
+thank	cảm ơn
+hello	xin chào; chào
+hi	chào
+goodbye	tạm biệt; chào
+bye	tạm biệt
+okay	được; ok; ừ
+ok	được; ok; ừ
+sick	ốm (Northern); bệnh (Southern)
+tired	mệt
+hungry	đói
+thirsty	khát
+hot	nóng; cay (spicy)
+cold	lạnh; cảm (a cold)
+beautiful	đẹp
+expensive	đắt; mắc (Southern)
+cheap	rẻ
+power	sức mạnh; quyền lực; điện (electric power)
+screen	màn hình; màn chắn
+major	chính; lớn; chủ yếu; chuyên ngành (at university)
+current	hiện tại; dòng (nước, điện)
+solution	giải pháp; lời giải; dung dịch
+cell	tế bào; điện thoại di động (cell phone); xà lim
+fine	tốt; ổn; phạt (a fine); mịn
+kind	loại; tử tế; tốt bụng
+move	di chuyển; chuyển (nhà); nước đi (chess)
+specific	cụ thể; riêng
+machine	máy; máy móc
+save	cứu; tiết kiệm; lưu (a file)
+nice	đẹp; tốt; dễ thương; ngon (food)
+lot	nhiều (a lot); lô; mảnh đất
+lead	dẫn; dẫn đầu; chì (the metal)
+band	ban nhạc; dải; băng
+sale	việc bán; đợt giảm giá
+estate	bất động sản (real estate); tài sản; điền trang
+select	chọn; lựa chọn
+numbers	số; những con số
+bill	hóa đơn; dự luật; mỏ (chim)
+reason	lý do; lẽ
+run	chạy; điều hành
+join	tham gia; gia nhập; nối
+record	kỷ lục; hồ sơ; ghi lại; đĩa hát
+style	phong cách; kiểu
+plan	kế hoạch; dự định
+developed	phát triển; đã phát triển
+club	câu lạc bộ; gậy
+animals	động vật; thú vật
+words	từ; lời
+status	tình trạng; địa vị
+summary	tóm tắt
+bar	quán bar; thanh; thỏi
+analysis	phân tích
+position	vị trí; chức vụ; tư thế
+excellent	xuất sắc; tuyệt vời
+strong	mạnh; khỏe; đậm (coffee)
+ground	mặt đất; đất; sân
+manager	người quản lý; quản lý
+staff	nhân viên
+watch	xem; đồng hồ (đeo tay); canh chừng
+clear	rõ ràng; trong; dọn (to clear)
+force	lực; sức mạnh; ép buộc
+key	chìa khóa; phím; quan trọng
+face	mặt; khuôn mặt
+bit	một chút; hơi; miếng
+single	độc thân; đơn; một
+horse	ngựa; con ngựa
+mother	mẹ; má (Southern)
+father	bố (Northern); ba (Southern); cha
+hard	cứng; khó; chăm chỉ (work hard)
+light	ánh sáng; đèn; nhẹ; sáng
+chinese	tiếng Trung (the language); người Trung Quốc; Trung Quốc
+voice	giọng; giọng nói; tiếng
+mark	dấu; điểm (school mark)
+really	thật; thật sự; thật không? (Really?)
+glass	cốc (Northern); ly (Southern); kính; thủy tinh
+happy	vui; hạnh phúc
+second	thứ hai; giây
+cart	xe đẩy; giỏ hàng (online); xe ngựa
+study	học; nghiên cứu
+player	người chơi; cầu thủ
+evidence	bằng chứng; chứng cứ
+figure	con số; hình; dáng người
+practice	luyện tập; thực hành
+materials	vật liệu; tài liệu
+body	cơ thể; thân thể
+east	phía đông; phương Đông
+west	phía tây; phương Tây
+north	phía bắc; miền Bắc
+south	phía nam; miền Nam
+owner	chủ; chủ sở hữu
+ways	cách; đường
+hours	giờ; giờ làm việc
+lines	dòng; đường
+rooms	phòng
+arts	nghệ thuật
+addition	sự bổ sung; phép cộng
+division	sự phân chia; bộ phận; phép chia
+union	liên minh; công đoàn; sự kết hợp
+original	gốc; nguyên bản; độc đáo
+title	tiêu đề; tên; danh hiệu
+class	lớp (học); hạng; giai cấp
+trade	thương mại; buôn bán; nghề
+still	vẫn; còn; yên
+quality	chất lượng; phẩm chất
+object	đồ vật; vật thể; đối tượng
+appropriate	thích hợp; phù hợp
+little	nhỏ; bé; một chút; ít
+logo	logo; biểu trưng
+natural	tự nhiên; thiên nhiên
+matter	vấn đề; chuyện; vật chất
+multiple	nhiều
+district	quận; huyện; khu vực
+focus	tập trung; tiêu điểm
+present	hiện tại; quà (a present); có mặt
+female	nữ; cái (animals)
+male	nam; đực (animals); trống (birds)
+thread	chỉ; sợi; chủ đề (forum)
+win	thắng; chiến thắng
+material	vật liệu; chất liệu; tài liệu
+category	loại; danh mục; hạng
+resolution	độ phân giải; nghị quyết; quyết tâm
+huge	rất lớn; khổng lồ
+wish	mong muốn; ước; chúc
+film	phim; màng
+return	trở về; trả lại; quay lại
+particular	đặc biệt; cụ thể; riêng
+agreement	thỏa thuận; hiệp định
+artist	nghệ sĩ; họa sĩ
+period	thời kỳ; giai đoạn; dấu chấm (.)
+effect	tác động; ảnh hưởng; hiệu quả
+lost	lạc; mất; thua
+earth	trái đất; đất
+history	lịch sử
+build	xây; xây dựng
+network	mạng; mạng lưới
+spring	mùa xuân; suối; lò xo
+custom	phong tục; tục lệ
+indian	người Ấn Độ; (thuộc) Ấn Độ; người da đỏ (Native American)
+grade	điểm (school grade); lớp (school year); cấp
+secretary	thư ký; bí thư (party secretary)
+task	nhiệm vụ; công việc
+miss	nhớ; lỡ (miss the bus); trượt; cô (Miss)
+match	trận đấu; que diêm; hợp (to match)
+russian	tiếng Nga (the language); người Nga; Nga
+italian	tiếng Ý (the language); người Ý; Ý
+spanish	tiếng Tây Ban Nha (the language); người Tây Ban Nha
+french	tiếng Pháp (the language); người Pháp; Pháp
+german	tiếng Đức (the language); người Đức; Đức
+japanese	tiếng Nhật (the language); người Nhật; Nhật Bản
+korean	tiếng Hàn (the language); người Hàn Quốc; Hàn Quốc
+english	tiếng Anh (the language); người Anh; Anh
+vietnamese	tiếng Việt (the language); người Việt; Việt Nam
+northern	phía bắc; miền Bắc
+southern	phía nam; miền Nam
+cup	tách; cốc (Northern); ly (Southern); cúp (trophy)
+square	hình vuông; quảng trường; vuông
+sheet	tờ (giấy); ga trải giường; tấm
+looks	vẻ ngoài; trông có vẻ
+apartments	căn hộ
+apartment	căn hộ
+steps	các bước; bậc thang
+thoughts	suy nghĩ
+ability	khả năng; năng lực
+serious	nghiêm túc; nghiêm trọng
+situation	tình hình; tình huống
+expert	chuyên gia; thành thạo
+drop	giọt; rơi; thả; giảm
+patient	kiên nhẫn; bệnh nhân
+enjoy	thích; thưởng thức; tận hưởng
+fair	công bằng; hội chợ; khá
+magic	phép thuật; ma thuật; ảo thuật
+capacity	sức chứa; khả năng; dung tích
+closed	đóng cửa; đóng
+avoid	tránh
+label	nhãn; nhãn hiệu
+league	giải đấu; liên minh
+separate	riêng; riêng biệt; tách ra
+quarter	một phần tư; quý (three months); khu phố
+facts	sự thật; dữ kiện
+fields	cánh đồng; lĩnh vực
+breakfast	bữa sáng; ăn sáng
+lunch	bữa trưa; ăn trưa
+dinner	bữa tối; ăn tối
+generally	nói chung; thường
+mental	tinh thần; tâm thần; trí tuệ
+produce	sản xuất; nông sản
+wild	hoang dã; dại
+plant	cây; thực vật; nhà máy; trồng
+race	cuộc đua; chủng tộc
+character	nhân vật; tính cách; chữ (written character)
+couple	cặp đôi; vài (a couple of)
+shirt	áo sơ mi; áo
+chain	xích; dây chuyền; chuỗi
+pretty	xinh; đẹp; khá (pretty good)
+profit	lợi nhuận; lời; lãi
+failed	thất bại; hỏng; trượt (an exam)
+fail	thất bại; trượt (an exam); hỏng
+korea	Hàn Quốc (South Korea); Triều Tiên (North Korea, or the whole peninsula)
+funny	buồn cười; hài hước; mắc cười (Southern)
+icon	biểu tượng
+houses	nhà; những ngôi nhà
+represent	đại diện; thay mặt; tượng trưng
+false	sai; giả
+felt	cảm thấy (past of feel); nỉ
+stress	căng thẳng; áp lực; trọng âm
+minor	nhỏ; thứ yếu; trẻ vị thành niên
+cap	mũ lưỡi trai; nắp
+script	kịch bản; chữ viết
+handle	tay cầm; xử lý
+ray	tia; cá đuối
+alcohol	rượu; cồn
+instruction	hướng dẫn; chỉ dẫn
+instructions	hướng dẫn; chỉ dẫn
+gain	tăng; đạt được; lợi
+smaller	nhỏ hơn
+tip	tiền boa; mẹo; đầu, chóp
+sharp	sắc; nhọn; bén (Southern)
+dry	khô; cạn
+scheme	kế hoạch; chương trình; âm mưu
+fly	bay; con ruồi
+convention	hội nghị; quy ước
+protocol	giao thức; nghi thức
+speech	bài phát biểu; lời nói
+guest	khách
+guests	khách
+arms	cánh tay; vũ khí
+forced	bị ép; bắt buộc
+fight	đánh nhau; chiến đấu; cãi nhau
+workshop	hội thảo; xưởng
+roll	cuộn; lăn; bánh mì (bread roll)
+spot	chỗ; điểm; vết
+negative	tiêu cực; âm; phủ định
+assembly	lắp ráp; hội nghị; quốc hội (National Assembly)
+finished	xong; hoàn thành; hết
+secret	bí mật
+spend	tiêu (tiền); dành (thời gian)
+powerful	mạnh; mạnh mẽ; quyền lực
+queen	nữ hoàng; hoàng hậu
+expenses	chi phí
+continuing	tiếp tục
+officials	quan chức
+dress	váy; đầm (Southern); mặc
+based	dựa trên (based on); có trụ sở (ở)
+states	các bang; các nước; tình trạng
+united	thống nhất; liên hiệp; đoàn kết
+paint	sơn; vẽ (tranh)
+plain	đơn giản; trơn; đồng bằng
+novel	tiểu thuyết; mới lạ
+painting	bức tranh; hội họa; sơn
+trail	đường mòn; dấu vết
+symbol	biểu tượng; ký hiệu
+blues	nhạc blues; nỗi buồn
+terminal	nhà ga (airport terminal); thiết bị đầu cuối; giai đoạn cuối
+strike	đình công; đánh; tấn công
+border	biên giới; viền; mép
+notify	thông báo; báo
+crazy	điên; khùng
+deliver	giao (hàng); chuyển; đỡ đẻ
+shower	vòi sen; tắm (vòi sen); mưa rào
+plane	máy bay; mặt phẳng; cái bào
+duration	thời lượng; thời gian
+rear	phía sau; đằng sau; nuôi (con)
+biggest	lớn nhất; to nhất
+bound	chắc chắn (bound to); bị trói; giới hạn
+formal	trang trọng; chính thức
+suit	bộ com lê; bộ đồ; hợp với
+tank	bể; thùng; xe tăng
+regulatory	quản lý; điều tiết
+sit	ngồi
+flexible	linh hoạt; dẻo
+severe	nghiêm trọng; nặng; gay gắt
+measurement	phép đo; số đo; kích thước
+volunteer	tình nguyện viên; tình nguyện
+innovation	sự đổi mới; sáng kiến
+holy	thánh; linh thiêng
+perspective	góc nhìn; quan điểm; phối cảnh
+highway	đường cao tốc; quốc lộ
