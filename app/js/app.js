@@ -520,7 +520,7 @@ let dictState = { q: '', mode: 'auto', tab: 'dict', tdir: 'en-vi', ttext: '' };
 route(/^\/dict$/, () => {
   view.innerHTML = `
     <header class="page-head"><h1>Dictionary</h1></header>
-    <div class="seg" role="tablist"><button role="tab" data-tab="dict">Words</button><button role="tab" data-tab="tr">Translate sentences</button></div>
+    <div class="seg" role="tablist"><button role="tab" data-tab="dict">Words</button><button role="tab" data-tab="tr">Sentences</button></div>
     <div class="dict-pane"></div>`;
   const pane = $('.dict-pane', view);
   const tabs = $$('.seg [data-tab]', view);
@@ -532,7 +532,7 @@ route(/^\/dict$/, () => {
 function dictPane(pane) {
   pane.innerHTML = `
     <form class="search" role="search"><input type="search" class="q" placeholder="Search English or tiếng Việt" aria-label="Search the dictionary" value="${esc(dictState.q)}" lang="vi">
-    <select class="mode" aria-label="Direction"><option value="auto">Auto</option><option value="ev">English → Vietnamese</option><option value="ve">Vietnamese → English</option></select></form>
+    <select class="mode" aria-label="Direction"><option value="auto">Auto</option><option value="ev">EN → VI</option><option value="ve">VI → EN</option></select></form>
     <p class="hint-line">${set().telex ? 'Telex typing is on (e.g. <b>chaof</b> → chào). Accents are optional: <b>xin chao</b> finds <span lang="vi">xin chào</span>.' : 'Accents are optional: <b>xin chao</b> finds <span lang="vi">xin chào</span>.'}</p>
     <div class="results" aria-live="polite"></div>`;
   const q = $('.q', pane), mode = $('.mode', pane), out = $('.results', pane);
@@ -547,7 +547,7 @@ function dictPane(pane) {
       const res = await D.search(q.value, mode.value);
       if (my !== token) return;
       out.innerHTML = res.length ? `<ul class="res-list">${res.map((r, i) => `<li><button data-i="${i}"><span class="rh">${r.dir === 've' ? viHTML(r.head) : `<span>${esc(r.head)}</span>`}<span class="dir">${r.dir === 've' ? 'VI' : 'EN'}</span></span><span class="rg">${r.dir === 'ev' ? `<span lang="vi">${esc(D.gloss(r))}</span>` : esc(D.gloss(r))}</span></button></li>`).join('')}</ul>`
-        : `<p class="muted">No entries start with "${esc(q.value)}". Try a shorter word, or use <a href="#/dict" class="to-tr">Translate sentences</a>.</p>`;
+        : `<p class="muted">No entries start with "${esc(q.value)}". Try a shorter word, or translate it in <a href="#/dict" class="to-tr">Sentences</a>.</p>`;
       $$('.res-list button', out).forEach((b) => (b.onclick = () => entryView(pane, res[+b.dataset.i])));
       $('.to-tr', out)?.addEventListener('click', (e) => { e.preventDefault(); dictState.ttext = q.value; $('.seg [data-tab=tr]').click(); });
     } catch {
@@ -679,10 +679,10 @@ route(/^\/settings$/, async () => {
       <div class="dl" id="dl-dict"><div><strong>Dictionary</strong><span class="st">Checking…</span></div><button class="btn">Download</button><div class="bar thin"><i></i></div></div>
       <div class="dl" id="dl-mt"><div><strong>Sentence translator</strong><span class="st">Checking…</span></div><button class="btn">Download</button><div class="bar thin"><i></i></div></div>
       <label class="field"><span>Translate sentences with</span><select name="mt">
-        <option value="auto" ${s.mt === 'auto' ? 'selected' : ''}>Online when connected, on-device when not</option>
+        <option value="auto" ${s.mt === 'auto' ? 'selected' : ''}>Best available</option>
         <option value="device" ${s.mt === 'device' ? 'selected' : ''}>Always on this device (private)</option>
         <option value="online" ${s.mt === 'online' ? 'selected' : ''}>Online only</option></select></label>
-      <p class="muted">Lessons, flashcards, practice and voices always work offline.</p>
+      <p class="muted">Best available uses the online translator when you're connected and this device when you're not. Lessons, flashcards, practice and voices always work offline.</p>
     </section>
     <section class="set">
       <h2>Sync between devices</h2>

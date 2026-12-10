@@ -57,7 +57,8 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+button, a, .choice, .tile, .grade { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 body {
   margin: 0;
   background: var(--paper);
@@ -352,6 +353,7 @@ body.in-session main { padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
 .search .q { flex: 1; min-width: 0; font-size: 19px; padding: 12px 16px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); }
 .search .q:focus { border-color: var(--jade); outline: none; }
 .search select, .field select { padding: 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); max-width: 46%; }
+.search select { flex: 0 0 auto; max-width: none; }
 .res-list { list-style: none; padding: 0; margin: 10px 0 0; }
 .res-list button { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 11px 4px; cursor: pointer; display: block; }
 .res-list button:hover { background: color-mix(in srgb, var(--jade-soft) 50%, transparent); }
