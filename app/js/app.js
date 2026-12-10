@@ -779,6 +779,20 @@ route(/^\/settings$/, async () => {
   };
 });
 
+// iOS zooms when two taps land close together (e.g. tapping Continue twice quickly), even with touch-action set.
+// Treat the second tap as an ordinary tap instead. Text fields keep their own double-tap behaviour.
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  const now = e.timeStamp;
+  const quick = now - lastTouchEnd < 350;
+  lastTouchEnd = now;
+  if (!quick || e.touches.length || e.changedTouches.length !== 1) return;
+  const el = e.target instanceof Element ? e.target : e.target.parentElement;
+  if (!el || el.closest('input, textarea, select, [contenteditable]')) return;
+  e.preventDefault();
+  el.closest('button, a[href], label, summary, [role=button], [tabindex], [data-say], .chip')?.click();
+}, { passive: false });
+
 // ---------- boot ----------
 applyPrefs();
 render();

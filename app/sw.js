@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever app files change so phones pick up the update.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL = `htv-shell-${VERSION}`;
 const DICT = 'htv-dict-v1';
 const VENDOR = 'htv-vendor-v1';
