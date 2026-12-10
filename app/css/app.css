@@ -380,6 +380,15 @@ body.in-session main { padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
 .save-row input, .sync-form input { padding: 11px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); min-width: 0; }
 .saved { margin-left: 10px; color: var(--good); }
 .back-res { padding-left: 8px; }
+.fav { color: var(--muted); }
+.fav svg { width: 26px; height: 26px; }
+.fav[aria-pressed='true'] { color: var(--ochre); }
+.fav[aria-pressed='true'] path { fill: currentColor; }
+.tr-actions { display: flex; gap: 6px; align-items: center; flex: none; }
+.saved-sec h2 { margin: 8px 0 4px; }
+.saved-sec + .saved-sec { margin-top: 26px; }
+.sec-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.btn.small { min-height: 34px; padding: 5px 14px; font-size: 14px; }
 .tr-dir { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 10px; }
 .tr-dir .to { text-align: right; }
 .tr-form textarea { width: 100%; padding: 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); font-size: 18px; resize: vertical; }

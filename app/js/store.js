@@ -11,6 +11,8 @@ const DEFAULT = () => ({
   cards: {},     // id -> { due, ivl, ease, reps, lapses, upd }
   xp: {},        // 'YYYY-MM-DD' -> number
   custom: {},    // id -> { vi, en, upd, del? }  words saved from the dictionary
+  favs: {},      // key -> { kind, ..., at, upd, del? }  starred dictionary entries and translations
+  hist: {},      // key -> { kind, ..., at, upd, del? }  recent lookups and translations (newest kept)
   updated: 0,
 });
 
@@ -124,6 +126,38 @@ export function removeCustom(id) {
 }
 export const customList = () => Object.entries(state.custom).filter(([, c]) => !c.del);
 
+// ---------- dictionary favourites & history ----------
+// Items: { kind: 'w', dir: 'ev' | 've', head, gloss } for a dictionary entry,
+//        { kind: 's', tdir: 'en-vi' | 'vi-en', text, tr } for a translated sentence.
+// Removed items stay as { del: true } so a sync with another device doesn't bring them back.
+const HIST_MAX = 100;
+export const itemKey = (it) => (it.kind === 'w' ? `w:${it.dir}:${it.head}` : `s:${it.tdir}:${it.text}`);
+const live = (m) => Object.values(m || {}).filter((x) => !x.del).sort((a, b) => (b.at || 0) - (a.at || 0));
+function trimHistory(h) {
+  const keys = Object.keys(h).sort((a, b) => (h[b].upd || 0) - (h[a].upd || 0));
+  for (const k of keys.slice(HIST_MAX)) delete h[k];
+}
+export function addHistory(it) {
+  const now = Date.now();
+  state.hist[itemKey(it)] = { ...it, at: now, upd: now };
+  trimHistory(state.hist);
+  save();
+}
+export function clearHistory() {
+  const now = Date.now();
+  for (const [k, v] of Object.entries(state.hist)) state.hist[k] = { ...v, del: true, upd: now };
+  save();
+}
+export const isFav = (it) => { const f = state.favs[itemKey(it)]; return !!f && !f.del; };
+export function toggleFav(it) {
+  const k = itemKey(it), now = Date.now(), on = !isFav(it);
+  state.favs[k] = on ? { ...it, at: now, upd: now } : { ...state.favs[k], del: true, upd: now };
+  save();
+  return on;
+}
+export const favList = () => live(state.favs);
+export const histList = () => live(state.hist);
+
 // ---------- merge two states (used by sync) ----------
 export function merge(a, b) {
   const out = DEFAULT();
@@ -140,6 +174,9 @@ export function merge(a, b) {
   }
   out.cards = byUpd(a.cards, b.cards);
   out.custom = byUpd(a.custom, b.custom);
+  out.favs = byUpd(a.favs, b.favs);
+  out.hist = byUpd(a.hist, b.hist);
+  trimHistory(out.hist);
   out.xp = { ...a.xp };
   for (const [k, v] of Object.entries(b.xp || {})) out.xp[k] = Math.max(out.xp[k] || 0, v);
   out.updated = Math.max(a.updated || 0, b.updated || 0);

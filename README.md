@@ -22,6 +22,7 @@ git push origin main && git push origin $(git subtree split --prefix app):refs/h
 - **Daily goal, XP and streak.**
 - **Dictionary**: 106,065 English→Vietnamese and 40,093 Vietnamese→English entries, fully offline. Accents are optional when searching. Vietnamese→English comes mainly from Wiktionary; each English entry starts with its common translations (hand-checked for the most frequent words in `tools/common_en_vi.tsv`, otherwise picked where Wiktionary and FVDP agree).
 - **Sentence translator**: online through MyMemory, or on the device with OPUS-MT models (about 210 MB, works with no internet).
+- **Saved tab**: star words and translations to keep them as favourites; the last 100 lookups and translations are kept as history. Both sync between devices.
 - **Telex typing**: type Vietnamese on any keyboard (`tieengs vieetj` → `tiếng việt`).
 - **Sync between phone and Mac**: progress is stored in one private GitHub Gist, using a token that has only the `gist` permission. Export/import backup also works without sync.
 
