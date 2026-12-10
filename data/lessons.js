@@ -30,10 +30,10 @@ window.LESSONS = {
       ['mạ', 'rice seedling', '', 'nặng: low heavy'],
       ['ba', 'three; dad (South)', ''],
       ['bà', 'grandmother; Mrs.', ''],
-      ['bá', 'aunt (old use); to hug the shoulder', ''],
+      ['bá', 'aunt (father\'s older sister, North); to put an arm around', ''],
       ['bả', 'bait, poison bait', ''],
       ['bã', 'dregs, residue', ''],
-      ['bạ', 'random, careless', ''],
+      ['bạ', 'at random, indiscriminately', ''],
     ],
     phrases: [],
   },
@@ -41,7 +41,7 @@ window.LESSONS = {
   greet: {
     title: 'Hello & who is who', vi: 'Chào hỏi',
     notes: [
-      ['There is no single "you"', 'Vietnamese picks pronouns by age and relationship. To a man a bit older than you say <b>anh</b>, a woman a bit older <b>chị</b>, someone younger <b>em</b>, someone your parents\' age <b>chú</b> (man) / <b>cô</b> (woman), grandparents\' age <b>ông</b> / <b>bà</b>. Friends of the same age use <b>bạn</b>. You refer to yourself with the matching word (e.g. talking to "anh", you are "em").'],
+      ['There is no single "you"', 'Vietnamese picks pronouns by age and relationship. To a man a bit older than you say <b>anh</b>, a woman a bit older <b>chị</b>, someone younger <b>em</b>, someone a bit younger than your parents <b>chú</b> (man) / <b>cô</b> (woman), older than your parents <b>bác</b>, grandparents\' age <b>ông</b> / <b>bà</b>. Friends of the same age use <b>bạn</b>. You refer to yourself with the matching word (e.g. talking to "anh", you are "em").'],
       ['Saying hello', '<b>Chào</b> + pronoun is the everyday greeting: <i>Chào anh</i>, <i>Chào chị</i>. <b>Xin chào</b> is more formal, good for strangers or groups. Add <b>ạ</b> at the end to be extra polite to elders: <i>Cháu chào bà ạ</i>.'],
       ['He / she', 'Add <b>ấy</b>: anh ấy (he), chị ấy (she), em ấy. In the South people often merge them with a tone: <b>ảnh</b>, <b>chỉ</b>, <b>ổng</b>, <b>bả</b>.'],
     ],
@@ -58,8 +58,8 @@ window.LESSONS = {
       ['em', 'you (younger person); younger sibling'],
       ['ông', 'you (older man); grandfather; Mr.'],
       ['bà', 'you (older woman); grandmother; Mrs.'],
-      ['cô', 'you (woman of parents\' age); Miss; teacher'],
-      ['chú', 'you (man of parents\' age); uncle'],
+      ['cô', 'you (woman younger than your parents); aunt; female teacher; Miss'],
+      ['chú', 'you (man younger than your father); uncle'],
       ['chúng tôi', 'we (not including the listener)'],
       ['chúng ta', 'we (including the listener)'],
       ['anh ấy', 'he (him)', 'ảnh'],
@@ -131,7 +131,7 @@ window.LESSONS = {
       ['đếm', 'to count'],
     ],
     phrases: [
-      ['Bạn có mấy người?', 'How many people (are in your group)?'],
+      ['Bạn đi mấy người?', 'How many people are in your group?'],
       ['Tôi có hai em gái.', 'I have two younger sisters.'],
       ['Một, hai, ba, dô!', 'One, two, three, cheers!'],
     ],
@@ -283,7 +283,7 @@ window.LESSONS = {
       ['món', 'dish (of food)'], ['cho tôi', 'give me; I\'ll have'],
       ['bát', 'bowl', 'chén'], ['đũa', 'chopsticks'], ['thìa', 'spoon', 'muỗng'],
       ['cốc', 'glass, cup', 'ly'], ['chai', 'bottle'], ['đá', 'ice; stone'],
-      ['tính tiền', 'to add up the bill'], ['thanh toán', 'to pay'],
+      ['tính tiền', 'to get the bill, to pay up'], ['thanh toán', 'to pay'],
       ['mang về', 'takeaway'], ['ăn chay', 'to eat vegetarian'], ['hết', 'sold out; finished'],
     ],
     phrases: [
@@ -346,12 +346,12 @@ window.LESSONS = {
   clock: {
     title: 'Time & daily routine', vi: 'Giờ giấc',
     notes: [
-      ['Telling time', '<b>giờ</b> = hour/o\'clock, <b>phút</b> = minutes. 3:30 = <i>ba giờ rưỡi</i> or <i>ba giờ ba mươi</i>. In the North 2:50 is often <i>ba giờ kém mười</i> (three o\'clock less ten).'],
+      ['Telling time', '<b>giờ</b> = hour/o\'clock, <b>phút</b> = minutes. 3:30 = <i>ba giờ rưỡi</i> or <i>ba giờ ba mươi</i>. 2:50 is often <i>ba giờ kém mười</i> in the North and <i>ba giờ thiếu mười</i> in the South (three o\'clock less ten), or simply <i>hai giờ năm mươi</i>.'],
       ['At a time', 'Use <b>lúc</b>: <i>Tôi dậy lúc sáu giờ</i> (I get up at 6).'],
     ],
     words: [
       ['giờ', 'hour; o\'clock'], ['phút', 'minute'], ['giây', 'second'], ['lúc', 'at (a time)'],
-      ['kém', 'to (minutes before the hour); less'], ['sớm', 'early'], ['muộn', 'late', 'trễ'],
+      ['kém', 'to (minutes before the hour)', 'thiếu'], ['sớm', 'early'], ['muộn', 'late', 'trễ'],
       ['thức dậy', 'to wake up'], ['đánh răng', 'to brush teeth'], ['tắm', 'to shower, to bathe'],
       ['ăn sáng', 'to have breakfast'], ['ăn trưa', 'to have lunch'], ['ăn tối', 'to have dinner'],
       ['đi làm', 'to go to work'], ['về nhà', 'to go home'], ['đi ngủ', 'to go to bed'], ['thường', 'usually'],
@@ -496,7 +496,7 @@ window.LESSONS = {
       ['tím', 'purple'], ['nâu', 'brown'], ['xám', 'grey'], ['cam', 'orange (colour)'],
       ['áo', 'shirt, top'], ['quần', 'trousers, pants'], ['áo dài', 'áo dài (traditional dress)'],
       ['váy', 'skirt, dress'], ['dép', 'sandals, flip-flops'], ['mũ', 'hat', 'nón'],
-      ['kính', 'glasses'], ['mặc', 'to wear (clothes)'], ['đội', 'to wear (on the head)'],
+      ['kính', 'glasses', 'kiếng'], ['mặc', 'to wear (clothes)'], ['đội', 'to wear (on the head)'],
     ],
     phrases: [
       ['Bạn thích màu gì?', 'What colour do you like?'],
@@ -577,7 +577,7 @@ window.LESSONS = {
     title: 'Body & health', vi: 'Cơ thể và sức khỏe',
     notes: [
       ['bị = something bad happened', '<b>bị</b> marks things that happen to you: <i>Tôi bị ốm</i> (I\'m sick), <i>Tôi bị đau đầu</i> (I have a headache).'],
-      ['North vs South', 'Sick: <b>bị ốm</b> (N) / <b>bị bệnh</b> (S).'],
+      ['North vs South', 'Sick: <b>bị ốm</b> (N) / <b>bị bệnh</b> (S). Careful: in the South <b>ốm</b> means <i>thin</i>.'],
     ],
     words: [
       ['đầu', 'head'], ['mắt', 'eye'], ['mũi', 'nose'], ['miệng', 'mouth'], ['tai', 'ear'],
@@ -752,7 +752,7 @@ window.LESSONS = {
       ['nhé', 'okay? (soft suggestion)', 'nha'], ['nhỉ', 'isn\'t it? (seeking agreement)', 'ha'],
       ['à', 'oh? (surprised question)', 'hả'], ['đi', 'go on! let\'s (urging)'], ['chứ', 'of course; surely'],
       ['thôi', 'only; that\'s enough; let\'s'], ['ơi', 'hey (calling someone)'],
-      ['trời ơi', 'oh my god!'], ['thật không', 'really?'], ['đúng rồi', 'that\'s right'],
+      ['trời ơi', 'oh my god!'], ['thật không', 'really?', 'thiệt hông'], ['đúng rồi', 'that\'s right'],
       ['chắc chắn', 'certainly'], ['cố lên', 'you can do it! keep going!'], ['thôi được', 'fine then, okay'],
     ],
     phrases: [

@@ -1,7 +1,7 @@
 // Offline support. Bump VERSION whenever app files change so phones pick up the update.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL = `htv-shell-${VERSION}`;
-const DICT = 'htv-dict-v1';
+const DICT = 'htv-dict-v2'; // keep in step with DICT_CACHE in js/dict.js
 const VENDOR = 'htv-vendor-v1';
 
 const SHELL_FILES = [
@@ -21,7 +21,9 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('htv-shell-') && k !== SHELL) await caches.delete(k);
+    for (const k of await caches.keys()) {
+      if ((k.startsWith('htv-shell-') && k !== SHELL) || (k.startsWith('htv-dict-') && k !== DICT)) await caches.delete(k);
+    }
     await self.clients.claim();
   })());
 });
@@ -57,7 +59,7 @@ async function cacheFirst(name, req) {
   const cache = await caches.open(name);
   const hit = await cache.match(req, { ignoreSearch: true });
   if (hit) return hit;
-  const r = await fetch(req);
+  const r = await fetch(req, { cache: 'no-cache' });
   if (r.ok) cache.put(req, r.clone());
   return r;
 }

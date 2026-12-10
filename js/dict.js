@@ -1,6 +1,8 @@
 // Offline dictionary: alphabetical JSON shards, loaded on demand and cached by the service worker.
 import { fold, hasViMarks, esc, toneHTML } from './viet.js';
 
+// Rename when the shard contents change, so devices fetch the new dictionary instead of keeping the old one.
+export const DICT_CACHE = 'htv-dict-v2';
 const shards = new Map();
 let manifest = null;
 
@@ -96,6 +98,8 @@ export function renderBody(e) {
       const a = viSide === 'src' ? fmtVi(src) : esc(src.trim());
       const b = viSide === 'tr' ? fmtVi(tr) : esc(tr.trim());
       html += `<p class="dx">${a}<br><span class="ex-tr">${b}</span></p>`;
+    } else if (line.startsWith('~')) {
+      close(); html += `<p class="src">Source: ${esc(line.slice(1))}</p>`;
     }
   }
   close();
@@ -108,7 +112,7 @@ export async function downloadAll(onProgress) {
   const files = [...Object.keys(m.ev).map((k) => ['ev', k, m.ev[k].bytes]), ...Object.keys(m.ve).map((k) => ['ve', k, m.ve[k].bytes])];
   const total = files.reduce((s, f) => s + f[2], 0);
   let done = 0;
-  const cache = await caches.open('htv-dict-v1');
+  const cache = await caches.open(DICT_CACHE);
   const queue = [...files];
   async function worker() {
     while (queue.length) {
@@ -129,7 +133,7 @@ export async function downloadAll(onProgress) {
 export async function dictStatus() {
   try {
     const m = await getManifest();
-    const cache = await caches.open('htv-dict-v1');
+    const cache = await caches.open(DICT_CACHE);
     const keys = await cache.keys();
     const want = Object.keys(m.ev).length + Object.keys(m.ve).length;
     const have = keys.filter((r) => /\/dict\/(ev|ve)\//.test(r.url)).length;

@@ -561,7 +561,7 @@ function dictPane(pane) {
   if (matchMedia('(pointer: fine)').matches) q.focus();
 }
 function dictEmpty() {
-  return `<div class="empty"><p>Look up any of 109,000 English words or 137,000 Vietnamese words. It all works offline once downloaded.</p>
+  return `<div class="empty"><p>Look up over 100,000 English words and 40,000 Vietnamese words. It all works offline once downloaded.</p>
     <p class="try">Try ${['hello', 'cảm ơn', 'delicious', 'nhà', 'beautiful', 'đi'].map((w) => `<button class="chip" data-q="${esc(w)}" lang="vi">${esc(w)}</button>`).join('')}</p></div>`;
 }
 document.addEventListener('click', (e) => {
@@ -700,7 +700,7 @@ route(/^\/settings$/, async () => {
     </section>
     <section class="set about">
       <h2>About</h2>
-      <p>Dictionary: Free Vietnamese Dictionary Project (Hồ Ngọc Đức and contributors), GPL. On-device translation: OPUS-MT models (Helsinki-NLP, CC-BY 4.0) running with transformers.js. Online translation: MyMemory. Font: Be Vietnam Pro.</p>
+      <p>Dictionary: Wiktionary (CC BY-SA 4.0, via kaikki.org), Free Vietnamese Dictionary Project (Hồ Ngọc Đức and contributors, GPL), and hand-checked translations for the most common words. On-device translation: OPUS-MT models (Helsinki-NLP, CC-BY 4.0) running with transformers.js. Online translation: MyMemory. Font: Be Vietnam Pro.</p>
     </section>`;
 
   cleanup = () => { view.onchange = null; };
@@ -811,6 +811,11 @@ if ('serviceWorker' in navigator) {
     if (calm()) location.reload();
   });
   window.addEventListener('hashchange', () => { if (updateReady && calm()) location.reload(); });
+}
+// A new dictionary version is saved under a new cache name, so quietly fetch it again for anyone who had
+// downloaded the old one; otherwise their offline lookups would stop working after the update.
+if (localStorage.getItem('htv-dict-ready') && navigator.onLine) {
+  D.dictStatus().then((st) => { if (st.have < st.want) return D.downloadAll(); }).catch(() => {});
 }
 const refreshAfterSync = (changed) => { if (changed && /^#?\/?(home|review|learn)?$/.test(location.hash.replace('#/', ''))) render(); };
 window.addEventListener('online', () => Y.syncNow().then(refreshAfterSync).catch(() => {}));
