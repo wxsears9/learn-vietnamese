@@ -64,13 +64,15 @@ export async function downloadModels(onProgress) {
 
 async function online(text, dir) {
   const [from, to] = dir.split('-');
-  const url = `https://api.mymemory.translated.net/get?langpair=${from}|${to}&q=${encodeURIComponent(text.slice(0, 500))}`;
+  // onlyprivate=1&mt=1: machine translation only. MyMemory's shared memory of user-submitted translations is full of
+  // wrong Vietnamese pairs ("anh yêu em" -> "there's a lot to think about", "anh yeu em" -> empty).
+  const url = `https://api.mymemory.translated.net/get?langpair=${from}|${to}&onlyprivate=1&mt=1&q=${encodeURIComponent(text.slice(0, 500))}`;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 8000);
   try {
     const r = await fetch(url, { signal: ctrl.signal });
     const j = await r.json();
-    if (j.responseStatus !== 200 || !j.responseData?.translatedText) throw new Error('online failed');
+    if (+j.responseStatus !== 200 || !j.responseData?.translatedText?.trim()) throw new Error('online failed');
     const txt = j.responseData.translatedText;
     if (/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(txt)) throw new Error('online limit');
     return txt;
