@@ -2,6 +2,16 @@
 
 An installable web app (PWA) for iPhone, Android and Mac. It works offline after a one-time download.
 
+**Live app:** https://wxsears9.github.io/learn-vietnamese/
+
+## Publishing changes
+
+The site is served by GitHub Pages from the `gh-pages` branch, which holds the contents of `app/`. After editing, bump `VERSION` in `app/sw.js`, commit, then:
+
+```bash
+git push origin main && git push origin $(git subtree split --prefix app):gh-pages --force
+```
+
 ## What's in it
 
 - **31 lessons in 9 units**: tones, greetings, numbers, family, food and restaurants, time, verbs and tenses, classifiers, shopping, directions, weather, health, feelings, home, work, hobbies, travel, comparisons, connectors and sentence particles. That's about 550 words and 160 phrases. Each lesson has notes, vocabulary with audio, and exercises: multiple choice, listening, typing and sentence building.
