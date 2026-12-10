@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Học Tiếng Việt</title>
+  <meta name="description" content="Learn Vietnamese with lessons, flashcards, tone practice and an offline English–Vietnamese dictionary.">
+  <meta name="theme-color" content="#0d5c51" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1513" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tiếng Việt">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="app">
+    <nav class="nav" aria-label="Main">
+      <div class="brand" lang="vi">Học Tiếng Việt<span>Learn Vietnamese</span></div>
+      <a href="#/home" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 10.5L12 4l8 6.5V20h-5.5v-5h-5v5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Today</a>
+      <a href="#/learn" data-tab="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6v13.5" stroke="currentColor" stroke-width="1.8"/></svg>Lessons</a>
+      <a href="#/review" data-tab="review"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="fill" x="6.5" y="3.5" width="13" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 7v11a2.5 2.5 0 0 0 2.5 2.5h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Flashcards</a>
+      <a href="#/practice" data-tab="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-8 5-8 6 0s3 8 6 0 4-6 6-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Practice</a>
+      <a href="#/dict" data-tab="dict"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Dictionary</a>
+    </nav>
+    <main id="view" tabindex="-1"></main>
+  </div>
+  <script src="data/lessons.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
