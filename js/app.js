@@ -782,7 +782,22 @@ route(/^\/settings$/, async () => {
 // ---------- boot ----------
 applyPrefs();
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // Installed apps can stay open for days, so look for a new version whenever the app comes back on screen,
+  // and switch to it at a moment that won't interrupt anything (never mid-lesson or mid-download).
+  const hadController = !!navigator.serviceWorker.controller;
+  let updateReady = false;
+  const calm = () => /^(#\/?(home|learn|lesson\/[^/]+)?)?$/.test(location.hash);
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || updateReady) return;
+    updateReady = true;
+    if (calm()) location.reload();
+  });
+  window.addEventListener('hashchange', () => { if (updateReady && calm()) location.reload(); });
+}
 const refreshAfterSync = (changed) => { if (changed && /^#?\/?(home|review|learn)?$/.test(location.hash.replace('#/', ''))) render(); };
 window.addEventListener('online', () => Y.syncNow().then(refreshAfterSync).catch(() => {}));
 document.addEventListener('visibilitychange', () => {
