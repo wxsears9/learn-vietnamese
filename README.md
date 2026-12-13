@@ -18,7 +18,11 @@ git push origin main && git push origin $(git subtree split --prefix app):refs/h
 - **Northern and Southern Vietnamese**: switch in Settings. Words that differ (bố/ba, đắt/mắc, bát/chén…) show your dialect first and the other one underneath.
 - **Tone colours**: every Vietnamese syllable is coloured by its tone, and there is a tone trainer with pitch-contour drawings.
 - **Flashcards with spaced repetition** (SM-2 style): words from finished lessons, plus any word you save from the dictionary.
-- **Practice**: tone trainer, listening, speaking (pronunciation check needs internet), sentence builder, spelling, mixed quiz.
+- **Key words**: 149 words in 13 groups. First the grammar glue words (không, chưa, rồi, là, ở, đã, đang, sẽ, được, phải, gì, đâu, nhé, ạ…), then common words by topic. Each has a note on how to use it, patterns and example sentences. You learn each sentence and then type it back from memory.
+- **Forgiving typing**: tone and letter buttons (á à ả ã ạ ă â ê ô ơ ư đ) under every Vietnamese text box, so no Vietnamese keyboard is needed. Answers with missing tones or a small typo still pass, with the slips marked.
+- **Sentence patterns**: 17 core sentence shapes, each drilled by putting the words in order and then typing the sentence.
+- **Sounds**: a pronunciation course (tones, a/ă/â, o/ô/ơ, u/ư, ng/nh, t/th/đ, final consonants, Southern sounds) with minimal pairs and listening tests.
+- **Practice**: role-play conversations (café, taxi, market, directions, restaurant, hotel…) that you say or type; shadowing with a speech check; listening stories with questions; who-to-call-what (anh, chị, em, cô, chú…); mistake review (anything you got wrong comes back until you get it right); plus tone trainer, listening, speaking, sentence builder, spelling and mixed quiz. Speech checking needs internet.
 - **Daily goal, XP and streak.**
 - **Dictionary**: 106,065 English→Vietnamese and 40,093 Vietnamese→English entries, fully offline. Accents are optional when searching. Vietnamese→English comes mainly from Wiktionary; each English entry starts with its common translations (hand-checked for the most frequent words in `tools/common_en_vi.tsv`, otherwise picked where Wiktionary and FVDP agree).
 - **Sentence translator**: online through MyMemory, or on the device with OPUS-MT models (about 210 MB, works with no internet).
@@ -32,6 +36,8 @@ git push origin main && git push origin $(git subtree split --prefix app):refs/h
 app/                 the whole website (deploy this folder)
   index.html, css/, js/, fonts/, icons/
   data/lessons.js    course content (edit here to add lessons)
+  data/keywords.js, patterns.js, sounds.js, pronouns.js, stories.js, dialogues.js   content for the newer sections
+  js/extra.js        key words, patterns, sounds, stories, conversations, shadowing, pronouns, mistake review
   dict/              dictionary shards built by tools/build_dict.py
   vendor/transformers/  transformers.js 3.8.1 + ONNX runtime (on-device translation)
   sw.js              offline caching (bump VERSION when you change files)

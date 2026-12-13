@@ -68,7 +68,7 @@ export function checkVi(typed, target) {
 
 // ---------- Telex ----------
 const isV = (ch) => VOWELS.includes(stripTone(ch.toLowerCase()));
-function applyTone(word, tone) {
+export function applyTone(word, tone) {
   const plain = stripTone(word);
   if (!tone) return plain;
   const lower = plain.toLowerCase();
@@ -164,4 +164,145 @@ export function attachTelex(el, enabled) {
     el.setSelectionRange(pos, pos);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
+}
+
+
+// ---------- answer grading (typed or spoken Vietnamese) ----------
+function lev(a, b) {
+  const m = a.length, n = b.length;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+/**
+ * Grade a typed answer against one or more correct versions.
+ * level: 'exact' | 'tones' (only tone/accent marks differ) | 'typo' (a small spelling slip) | 'wrong'.
+ * ok is true for everything but 'wrong': tone and spelling slips pass with a note.
+ */
+export function gradeVi(typed, targets) {
+  let best = null;
+  for (const t of [].concat(targets).filter(Boolean)) {
+    const a = normAnswer(typed), b = normAnswer(t);
+    let level;
+    if (!a) level = 'wrong';
+    else if (a === b) level = 'exact';
+    else if (fold(a) === fold(b)) level = checkVi(a, b) === 'exact' ? 'exact' : 'tones';
+    else {
+      const fb = fold(b), n = fb.replace(/ /g, '').length;
+      const allow = n <= 4 ? 0 : n <= 8 ? 1 : n <= 18 ? 2 : n <= 35 ? 3 : 4;
+      level = lev(fold(a), fb) <= allow ? 'typo' : 'wrong';
+    }
+    const rank = { exact: 0, tones: 1, typo: 2, wrong: 3 }[level];
+    if (!best || rank < best.rank) best = { level, rank, target: t };
+  }
+  best = best || { level: 'wrong', rank: 3, target: '' };
+  best.ok = best.level !== 'wrong';
+  return best;
+}
+/** Share of the target's words that appear in the answer (ignoring marks), 0..1. */
+export function wordRecall(typed, target) {
+  const a = fold(normAnswer(typed)).split(' '), b = fold(normAnswer(target)).split(' ').filter(Boolean);
+  if (!b.length) return 0;
+  const pool = [...a];
+  let hit = 0;
+  for (const w of b) { const i = pool.indexOf(w); if (i >= 0) { hit++; pool.splice(i, 1); } }
+  return hit / b.length;
+}
+/** Target sentence as HTML, marking words the answer got wrong: d-tone = tone/accent differs, d-miss = missing or misspelled. */
+export function diffVi(typed, target) {
+  const tw = normAnswer(typed).split(' ').filter(Boolean);
+  const words = target.match(/\S+/g) || [];
+  const core = (w) => normAnswer(w);
+  const A = tw.map(fold), B = words.map((w) => fold(core(w)));
+  // longest common subsequence on the unaccented words
+  const L = Array.from({ length: A.length + 1 }, () => new Array(B.length + 1).fill(0));
+  for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const match = new Map();
+  for (let i = 0, j = 0; i < A.length && j < B.length;) {
+    if (A[i] === B[j]) { match.set(j, tw[i]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  return words.map((w, j) => {
+    const html = toneHTML(w);
+    if (!B[j]) return html;
+    if (!match.has(j)) return `<span class="d-miss">${html}</span>`;
+    return match.get(j) === core(w) ? html : `<span class="d-tone">${html}</span>`;
+  }).join(' ');
+}
+
+// ---------- tone & accent buttons (for keyboards without Vietnamese) ----------
+const LETTER_BASE = { 'ă': 'a', 'â': 'a', 'ê': 'e', 'ô': 'o', 'ơ': 'o', 'ư': 'u', 'đ': 'd' };
+const FAMILY = { a: 'aăâ', e: 'eê', o: 'oôơ', u: 'uư', d: 'dđ' };
+const keepCase = (orig, ch) => (orig !== orig.toLowerCase() ? ch.toUpperCase() : ch);
+/** Put a tone on a word, or take it off if the word already has that tone. tone: 1 huyền … 5 nặng */
+export function toggleTone(word, tone) {
+  return toneOf(word) === tone ? stripTone(word) : applyTone(word, tone);
+}
+/** Turn a letter of the word into ă â ê ô ơ ư or đ (pressing it again turns it back). Null if the word has no such letter. */
+export function setLetter(word, ch) {
+  const tone = toneOf(word), plain = stripTone(word), lower = plain.toLowerCase(), base = LETTER_BASE[ch];
+  if (!base) return null;
+  // uo -> ươ together, as in người, được
+  if ((ch === 'ư' || ch === 'ơ') && /u[oơ]|ư[oơ]/.test(lower) && !lower.includes('ươ')) {
+    const m = lower.search(/[uư][oơ]/);
+    const out = plain.slice(0, m) + keepCase(plain[m], 'ư') + keepCase(plain[m + 1], 'ơ') + plain.slice(m + 2);
+    return applyTone(out, tone);
+  }
+  let i = lower.length - 1;
+  while (i >= 0 && !FAMILY[base].includes(lower[i])) i--;
+  if (i < 0) return null;
+  const rep = lower[i] === ch ? base : ch;
+  return applyTone(plain.slice(0, i) + keepCase(plain[i], rep) + plain.slice(i + 1), tone);
+}
+const WORD_END = new RegExp('([' + VI_CHARS + ']+)(\\s*)$');
+/** Add a row of tone and letter buttons after a Vietnamese text box. Returns the row (hide it with .hidden). */
+export function attachAccentBar(el) {
+  const bar = document.createElement('div');
+  bar.className = 'accent-bar';
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'Add tones and Vietnamese letters');
+  const tones = [[2, 'á', 'sắc'], [1, 'à', 'huyền'], [3, 'ả', 'hỏi'], [4, 'ã', 'ngã'], [5, 'ạ', 'nặng']];
+  bar.innerHTML = tones.map(([t, c, n]) => `<button type="button" data-tone="${t}" title="${n} tone" aria-label="${n} tone">${c}</button>`).join('')
+    + '<span class="sep" aria-hidden="true"></span>'
+    + ['ă', 'â', 'ê', 'ô', 'ơ', 'ư', 'đ'].map((c) => `<button type="button" data-ch="${c}" aria-label="letter ${c}">${c}</button>`).join('');
+  // iOS keeps freshly typed letters as unfinished ("marked") text that isn't in el.value yet;
+  // blurring and refocusing commits them so the tone lands on the right word
+  let composing = false;
+  el.addEventListener('compositionstart', () => { composing = true; });
+  el.addEventListener('compositionend', () => { composing = false; });
+  const apply = (b) => {
+    if (composing || !el.value) { el.blur(); el.focus(); composing = false; }
+    const pos = el.selectionStart ?? el.value.length, v = el.value;
+    const m = v.slice(0, pos).match(WORD_END);
+    let next = null, start = pos, end = pos;
+    if (m) { start = pos - m[0].length; end = pos - m[2].length; }
+    if (b.dataset.tone) {
+      if (!m) return;
+      next = toggleTone(m[1], +b.dataset.tone);
+    } else {
+      next = m ? setLetter(m[1], b.dataset.ch) : null;
+      if (next === null) { next = b.dataset.ch; start = end = pos; }
+    }
+    el.value = v.slice(0, start) + next + v.slice(end);
+    const caret = start + next.length + (pos - end);
+    el.focus();
+    el.setSelectionRange(caret, caret);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  bar.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // keep the keyboard and caret in the box
+  bar.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+  bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !el.disabled) apply(b); });
+  // on touch screens act on touchend and cancel the rest: the text box keeps focus (keyboard stays up),
+  // and fast repeated taps each count once (the page's double-tap helper doesn't see them)
+  bar.addEventListener('touchend', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!el.disabled) apply(b);
+  }, { passive: false });
+  el.after(bar);
+  return bar;
 }

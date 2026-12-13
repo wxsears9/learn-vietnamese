@@ -13,6 +13,8 @@ const DEFAULT = () => ({
   custom: {},    // id -> { vi, en, upd, del? }  words saved from the dictionary
   favs: {},      // key -> { kind, ..., at, upd, del? }  starred dictionary entries and translations
   hist: {},      // key -> { kind, ..., at, upd, del? }  recent lookups and translations (newest kept)
+  prog: {},      // 'kw:la', 'pat:muon', 'snd:vowels', 'story:…', 'talk:…' -> { done, best, upd }
+  mistakes: {},  // key -> { step, n, at, upd, del? }  questions answered wrongly, until put right
   updated: 0,
 });
 
@@ -158,6 +160,37 @@ export function toggleFav(it) {
 export const favList = () => live(state.favs);
 export const histList = () => live(state.hist);
 
+// ---------- progress on key words, patterns, sounds, stories, conversations ----------
+export const progress = (key) => state.prog[key] || null;
+export function markDone(key, score = 100) {
+  const cur = state.prog[key] || {};
+  state.prog[key] = { done: cur.done || Date.now(), best: Math.max(cur.best || 0, score), upd: Date.now() };
+  save();
+}
+
+// ---------- mistakes (re-asked in Mistake review until answered right) ----------
+// A step is stored in plain form: lesson items by id ({ t, id }), everything else as its own data.
+export function mistakeKey(step) {
+  if (step.it) return `${step.t}:${step.it.id}`;
+  return `${step.t}:${step.vi || step.q || step.audio || ''}`.slice(0, 200);
+}
+function plainStep(step) {
+  if (step.it) return { t: step.t, id: step.it.id };
+  const { retry, mistakeKey: _k, ...rest } = step;
+  return JSON.parse(JSON.stringify(rest));
+}
+export function addMistake(step) {
+  if (step.t === 'intro' || step.t === 'study') return;
+  const k = step.mistakeKey || mistakeKey(step), cur = state.mistakes[k], now = Date.now();
+  state.mistakes[k] = { step: plainStep(step), n: (cur && !cur.del ? cur.n : 0) + 1, at: now, upd: now };
+  save();
+}
+export function fixMistake(k) {
+  const cur = state.mistakes[k];
+  if (cur && !cur.del) { state.mistakes[k] = { ...cur, del: true, upd: Date.now() }; save(); }
+}
+export const mistakeList = () => Object.entries(state.mistakes).filter(([, m]) => !m.del).sort((a, b) => b[1].at - a[1].at);
+
 // ---------- merge two states (used by sync) ----------
 export function merge(a, b) {
   const out = DEFAULT();
@@ -175,6 +208,8 @@ export function merge(a, b) {
   out.cards = byUpd(a.cards, b.cards);
   out.custom = byUpd(a.custom, b.custom);
   out.favs = byUpd(a.favs, b.favs);
+  out.prog = byUpd(a.prog, b.prog);
+  out.mistakes = byUpd(a.mistakes, b.mistakes);
   out.hist = byUpd(a.hist, b.hist);
   trimHistory(out.hist);
   out.xp = { ...a.xp };
