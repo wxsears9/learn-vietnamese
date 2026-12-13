@@ -1,9 +1,11 @@
 import * as S from './store.js';
-import { toneHTML, esc, checkVi, fold, toneOf, TONES, attachTelex, WORD_RE, normAnswer, hasViMarks } from './viet.js';
+import { toneHTML, esc, checkVi, fold, toneOf, TONES, attachTelex, WORD_RE, normAnswer, hasViMarks, attachAccentBar } from './viet.js';
 import { speak, canSpeak, viVoices, canListen, listen, voicesReady } from './speech.js';
 import * as D from './dict.js';
 import * as T from './translate.js';
 import * as Y from './sync.js';
+import { typeHint, wireViInput, gradeTyped } from './typing.js';
+import { installExtras, mistakeCount, kwDoneCount, kwTotal } from './extra.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -72,7 +74,7 @@ function render() {
     if (m) {
       const tab = hash.split('/')[1];
       $$('.nav a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === tab || (tab === 'lesson' && a.dataset.tab === 'learn')));
-      document.body.classList.toggle('in-session', /^\/(lesson\/[^/]+\/go|practice\/.+\/go|review\/go)/.test(hash));
+      document.body.classList.toggle('in-session', /^\/(lesson\/[^/]+\/go|practice\/.+\/go|review\/go|learn\/.+\/go)/.test(hash));
       fn(...m.slice(1).map(decodeURIComponent));
       view.focus({ preventScroll: true });
       window.scrollTo(0, 0);
@@ -118,6 +120,8 @@ route(/^\/home$/, () => {
     <section class="actions">
       ${next ? `<a class="action primary" href="#/lesson/${next}"><small>${done ? 'Next lesson' : 'Start here'}</small><strong>${esc(LESSONS[next].title)}</strong><span lang="vi">${esc(LESSONS[next].vi)}</span></a>` : `<a class="action primary" href="#/practice"><small>Course complete</small><strong>Keep practising</strong></a>`}
       <a class="action ${due ? 'due' : ''}" href="#/review"><small>Flashcards</small><strong>${due ? `${due} to review` : 'All caught up'}</strong><span>${Object.keys(st.cards).length} words in your deck</span></a>
+      ${mistakeCount() ? `<a class="action due" href="#/practice/mistakes"><small>Mistake review</small><strong>${mistakeCount()} to put right</strong><span>Questions you got wrong</span></a>` : ''}
+      <a class="action" href="#/learn/words"><small>Key words</small><strong>${kwDoneCount()} of ${kwTotal()} learned</strong><span>Glue words and how to use them</span></a>
     </section>
     <section class="wotd">
       <h2>Word of the day</h2>
@@ -142,6 +146,7 @@ route(/^\/learn$/, () => {
   const st = S.get();
   view.innerHTML = `
     <header class="page-head"><h1>Lessons</h1></header>
+    ${learnTabs('course')}
     ${toneLegend()}
     ${UNITS.map((u, ui) => `
       <section class="unit">
@@ -157,6 +162,11 @@ route(/^\/learn$/, () => {
       </section>`).join('')}
   `;
 });
+
+function learnTabs(active) {
+  const tabs = [['course', 'Course', '#/learn'], ['words', 'Key words', '#/learn/words'], ['patterns', 'Patterns', '#/learn/patterns'], ['sounds', 'Sounds', '#/learn/sounds']];
+  return `<nav class="seg seg-links" aria-label="Lessons sections">${tabs.map(([k, t, h]) => `<a href="${h}"${k === active ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+}
 
 function toneLegend() {
   return `<div class="legend" aria-label="Tone colours">${TONES.map((t, i) => `<span class="t${i}" lang="vi">${t.name}</span>`).join('')}</div>`;
@@ -222,7 +232,7 @@ function distractors(it, n, field) {
 }
 
 function runSession(steps, { exit, finish, title }) {
-  let queue = steps.map((s) => ({ ...s })), pos = 0, graded = 0, correct = 0, total = queue.filter((s) => s.t !== 'intro').length;
+  let queue = steps.map((s) => ({ ...s })), pos = 0, total = 0, correct = 0;
   const retried = new Set();
   view.innerHTML = `
     <div class="session">
@@ -249,29 +259,33 @@ function runSession(steps, { exit, finish, title }) {
   }
   function answer(ok, solutionHTML, opts = {}) {
     if (opts.graded !== false) {
-      graded++;
       const s = queue[pos - 1];
-      if (ok) { if (!s.retry) correct++; }
-      else if (!s.retry && !retried.has(s)) { retried.add(s); queue.push({ ...s, retry: true }); }
+      if (!s.retry) total++;
+      if (ok) { if (!s.retry) { correct++; S.fixMistake(s.mistakeKey || S.mistakeKey(s)); } }
+      else {
+        if (!s.retry) S.addMistake(s);
+        if (!s.retry && !retried.has(s)) { retried.add(s); queue.push({ ...s, retry: true }); }
+      }
     }
     fb.hidden = false;
     fb.className = 'feedback ' + (opts.neutral ? 'neutral' : ok ? (opts.warn ? 'warn' : 'good') : 'bad');
     const msg = opts.neutral ? '' : ok ? (opts.warn || ['Đúng rồi!', 'Giỏi quá!', 'Tuyệt!', 'Chính xác!'][Math.floor(Math.random() * 4)]) : 'Not quite';
-    fb.innerHTML = `<div class="fb-text">${msg ? `<strong lang="vi">${esc(msg)}</strong>` : ''}${solutionHTML ? `<div>${solutionHTML}</div>` : ''}</div><button class="btn ${ok || opts.neutral ? 'primary' : 'danger'}">Continue</button>`;
-    const btn = $('button', fb);
+    fb.innerHTML = `<div class="fb-text">${msg ? `<strong${ok && !opts.warn ? ' lang="vi"' : ''}>${esc(msg)}</strong>` : ''}${solutionHTML ? `<div>${solutionHTML}</div>` : ''}</div><button class="btn fb-next ${ok || opts.neutral ? 'primary' : 'danger'}">Continue</button>`;
+    // the solution can contain its own buttons (play), so pick Continue by its class, not as the first button
+    const btn = $('.fb-next', fb);
     btn.onclick = next;
     btn.focus();
     onKey = (e) => { if (e.key === 'Enter') { e.preventDefault(); next(); } };
   }
   function done() {
-    const score = graded ? Math.round((correct / Math.max(1, total)) * 100) : 100;
+    const score = total ? Math.round((correct / total) * 100) : 100;
     const res = finish(Math.min(100, score), correct) || {};
     box.innerHTML = `
       <div class="result">
         <p class="big" lang="vi">${score >= 80 ? 'Giỏi lắm!' : score >= 50 ? 'Tốt lắm!' : 'Cố lên!'}</p>
         <p>${total ? `You got <b>${Math.min(correct, total)} of ${total}</b> right first time.` : 'Done.'}</p>
         <p class="xp">+${res.xp ?? correct} XP</p>
-        <div class="row">${res.next ? `<a class="btn primary" href="#/lesson/${res.next}">Next lesson</a>` : ''}<a class="btn" href="${res.back || exit}">${res.next ? 'Back to lesson' : 'Done'}</a></div>
+        <div class="row">${res.next ? `<a class="btn primary" href="#/lesson/${res.next}">Next lesson</a>` : res.nextHref ? `<a class="btn primary" href="${res.nextHref}" lang="vi">${esc(res.nextLabel || 'Next')}</a>` : ''}<a class="btn" href="${res.back || exit}">${res.next ? 'Back to lesson' : 'Done'}</a></div>
       </div>`;
     bar.style.width = '100%';
     onKey = null;
@@ -299,20 +313,18 @@ const EX = {
     const it = s.it;
     box.innerHTML = `<p class="prompt-label">Write this in Vietnamese</p><p class="prompt">${esc(it.en)}</p>
       <form class="type-form"><input class="type-in" lang="vi" autocomplete="off" placeholder="Type in Vietnamese" aria-label="Your answer">
-      <p class="hint-line">${set().telex ? 'Telex typing is on: <b>aa</b>→â <b>ow</b>→ơ <b>dd</b>→đ, then <b>s f r x j</b> for the tones (á à ả ã ạ).' : 'Use your Vietnamese keyboard, or turn on Telex typing in Settings.'}</p>
+      <p class="hint-line">${typeHint()}</p>
       <div class="row"><button type="button" class="btn ghost skip">I don't know</button><button class="btn primary">Check</button></div></form>`;
     const inp = $('input', box), form = $('form', box);
-    attachTelex(inp, () => set().telex);
+    wireViInput(inp);
     inp.focus();
     const targets = [viOf(it), it.vi, it.s].filter(Boolean);
     form.onsubmit = (e) => {
       e.preventDefault();
       if (!inp.value.trim()) return;
-      const r = targets.map((t) => checkVi(inp.value, t));
+      const g = gradeTyped(inp.value, targets, it.en);
       inp.disabled = true; $$('button', form).forEach((b) => (b.disabled = true));
-      if (r.includes('exact')) answer(true, solution(it));
-      else if (r.includes('tones')) answer(true, `Check the tone marks: ${viHTML(viOf(it))}`, { warn: 'Almost — tones' });
-      else answer(false, `You wrote <span lang="vi">${esc(inp.value)}</span><br>${solution(it)}`);
+      answer(g.ok, g.html, g.warn ? { warn: g.warn } : {});
     };
     $('.skip', box).onclick = () => { inp.disabled = true; answer(false, solution(it)); };
   },
@@ -492,12 +504,25 @@ route(/^\/practice$/, () => {
   ];
   view.innerHTML = `
     <header class="page-head"><h1>Practice</h1></header>
-    <p class="sub">${n >= 8 ? `Uses the ${n} words and phrases you've learned.` : 'Finish a few lessons and practice will focus on your words. Until then it uses the first lessons.'}</p>
+    <h2 class="mode-head">Speaking and listening</h2>
+    <ul class="mode-list">
+      <li><a href="#/practice/talk"><strong>Conversations</strong><span>Role-play real situations: ordering coffee, taking a taxi, bargaining. Say or type your lines.</span></a></li>
+      <li><a href="#/practice/shadow/go"><strong>Shadowing</strong><span>Hear a sentence and say it straight back, copying the tones and rhythm${canListen() ? '. Your speech is checked word by word' : ''}.</span></a></li>
+      <li><a href="#/practice/stories"><strong>Listening stories</strong><span>Short stories read aloud, line by line, with questions afterwards.</span></a></li>
+    </ul>
+    <h2 class="mode-head">Grammar and review</h2>
+    <ul class="mode-list">
+      <li><a href="#/practice/mistakes"><strong>Mistake review${mistakeCount() ? ` <span class="pill">${mistakeCount()}</span>` : ''}</strong><span>Everything you've got wrong, asked again until you get it right.</span></a></li>
+      <li><a href="#/practice/pronouns"><strong>Who to call what</strong><span>anh, chị, em, cô, chú… Pick the right word for "you" and "I" by age and relationship.</span></a></li>
+      <li><a href="#/learn/patterns"><strong>Sentence patterns</strong><span>The shapes Vietnamese sentences take, with drills.</span></a></li>
+    </ul>
+    <h2 class="mode-head">Quick drills</h2>
+    <p class="sub">${n >= 8 ? `Uses the ${n} words and phrases you've learned.` : 'Finish a few lessons and these drills will focus on your words. Until then they use the first lessons.'}</p>
     <ul class="mode-list">${modes.map(([k, t, d]) => `<li><a href="#/practice/${k}/go"><strong>${t}</strong><span>${d}</span></a></li>`).join('')}</ul>
     <section class="tone-table"><h2>The six tones</h2>${TONES.map((t, i) => `<div class="tone-row">${contour(i)}<div><strong class="t${i}" lang="vi">${t.name}</strong><span>${t.en}</span></div>${playBtn(['ba', 'bà', 'bá', 'bả', 'bã', 'bạ'][i])}</div>`).join('')}</section>`;
 });
 
-route(/^\/practice\/(\w+)\/go$/, (mode) => {
+route(/^\/practice\/(tones|listen|speak|build|type|quiz)\/go$/, (mode) => {
   let pool = learnedItems().filter((x) => x.kind !== 'c' || x.vi);
   if (pool.length < 8) pool = [...ITEMS.values()].filter((x) => ['greet', 'polite', 'num1', 'intro', 'food'].includes(x.lid));
   const words = pool.filter((x) => x.kind !== 'p'), phrases = pool.filter((x) => x.kind === 'p');
@@ -595,7 +620,7 @@ function entryView(pane, e, back = { label: 'Results', go: () => dictPane(pane) 
   $('.entry .fav', pane).onclick = (ev) => { ev.currentTarget.setAttribute('aria-pressed', S.toggleFav(item)); Y.scheduleSync(); };
   $$('.link-btn', pane).forEach((b) => (b.onclick = async () => { const r = await D.search(b.dataset.en, 'ev', 5); const hit = r.find((x) => x.head.toLowerCase() === b.dataset.en.toLowerCase()) || r[0]; if (hit) entryView(pane, hit); }));
   const f = $('form.save', pane);
-  attachTelex(f.vi, () => set().telex);
+  wireViInput(f.vi);
   f.onsubmit = (ev) => {
     ev.preventDefault();
     if (!f.vi.value.trim() || !f.en.value.trim()) return;
@@ -654,9 +679,10 @@ function trPane(pane) {
     <div class="row"><span class="engine-note"></span><button class="btn primary">Translate</button></div></form>
     <div class="tr-out" aria-live="polite"></div>`;
   const inp = $('.tr-in', pane), out = $('.tr-out', pane);
-  const setDir = () => { const [a, b] = label(dictState.tdir); $('.from', pane).textContent = a; $('.to', pane).textContent = b; inp.lang = dictState.tdir === 'vi-en' ? 'vi' : 'en'; };
-  setDir();
   attachTelex(inp, () => set().telex && dictState.tdir === 'vi-en');
+  const accBar = attachAccentBar(inp);
+  const setDir = () => { const [a, b] = label(dictState.tdir); $('.from', pane).textContent = a; $('.to', pane).textContent = b; inp.lang = dictState.tdir === 'vi-en' ? 'vi' : 'en'; accBar.hidden = dictState.tdir !== 'vi-en'; };
+  setDir();
   $('.swap', pane).onclick = () => { dictState.tdir = dictState.tdir === 'en-vi' ? 'vi-en' : 'en-vi'; setDir(); out.innerHTML = ''; };
   inp.oninput = () => (dictState.ttext = inp.value);
   const note = $('.engine-note', pane);
@@ -740,6 +766,7 @@ route(/^\/settings$/, async () => {
     </section>
     <section class="set">
       <h2>Offline</h2>
+      <div class="dl" id="dl-app"><div><strong>The app</strong><span class="st">Checking…</span></div></div>
       <div class="dl" id="dl-dict"><div><strong>Dictionary</strong><span class="st">Checking…</span></div><button class="btn">Download</button><div class="bar thin"><i></i></div></div>
       <div class="dl" id="dl-mt"><div><strong>Sentence translator</strong><span class="st">Checking…</span></div><button class="btn">Download</button><div class="bar thin"><i></i></div></div>
       <label class="field"><span>Translate sentences with</span><select name="mt">
@@ -783,6 +810,7 @@ route(/^\/settings$/, async () => {
 
   // downloads
   const dDict = $('#dl-dict'), dMt = $('#dl-mt');
+  offlineStatus().then((ok) => { $('.st', $('#dl-app')).textContent = ok ? `Saved on this device · opens without internet · version ${ok}` : 'Not saved for offline use yet. Keep the app open for a few seconds while online, then check again.'; });
   const showDict = async () => {
     const st = await D.dictStatus();
     const ready = st.have >= st.want;
@@ -857,6 +885,12 @@ document.addEventListener('touchend', (e) => {
   el.closest('button, a[href], label, summary, [role=button], [tabindex], [data-say], .chip')?.click();
 }, { passive: false });
 
+// ---------- key words, patterns, sounds, stories, conversations, mistakes ----------
+installExtras({
+  route, go, render, runSession, EX, view, $, $$, esc, viHTML, playBtn, starBtn, ICON, shuffle, pick, set, item, viOf,
+  learnTabs, solution, setKeys, distractors, ITEMS, setCleanup: (f) => { cleanup = f; },
+});
+
 // ---------- boot ----------
 applyPrefs();
 render();
@@ -865,12 +899,14 @@ if ('serviceWorker' in navigator) {
   // and switch to it at a moment that won't interrupt anything (never mid-lesson or mid-download).
   const hadController = !!navigator.serviceWorker.controller;
   let updateReady = false;
-  const calm = () => /^(#\/?(home|learn|lesson\/[^/]+)?)?$/.test(location.hash);
+  const calm = () => /^(#\/?(home|learn(\/(words|patterns|sounds))?|lesson\/[^/]+|practice)?)?$/.test(location.hash);
   navigator.serviceWorker.register('sw.js').then((reg) => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController || updateReady) return;
+    // first install (e.g. the first time the Mac or iPhone app opens): say when it's safe to go offline
+    if (!hadController) { toast('Saved for offline use. The app now opens without internet.'); return; }
+    if (updateReady) return;
     updateReady = true;
     if (calm()) location.reload();
   });
@@ -880,6 +916,22 @@ if ('serviceWorker' in navigator) {
 // downloaded the old one; otherwise their offline lookups would stop working after the update.
 if (localStorage.getItem('htv-dict-ready') && navigator.onLine) {
   D.dictStatus().then((st) => { if (st.have < st.want) return D.downloadAll(); }).catch(() => {});
+}
+/** True when a service worker controls this page and has a complete saved copy of the app. */
+async function offlineStatus() {
+  try {
+    if (!navigator.serviceWorker?.controller) return false;
+    const keys = (await caches.keys()).filter((k) => k.startsWith('htv-shell-'));
+    for (const k of keys) if (await (await caches.open(k)).match('index.html')) return k.replace('htv-shell-', '');
+  } catch {}
+  return false;
+}
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.classList.add('gone'), 4500);
+  setTimeout(() => t.remove(), 5200);
 }
 const refreshAfterSync = (changed) => { if (changed && /^#?\/?(home|review|learn)?$/.test(location.hash.replace('#/', ''))) render(); };
 window.addEventListener('online', () => Y.syncNow().then(refreshAfterSync).catch(() => {}));
