@@ -2,10 +2,13 @@
 // app.js hands over its shared helpers (router, session runner, exercise types, HTML helpers) through installExtras().
 import * as S from './store.js';
 import { toneHTML, esc, fold, normAnswer, wordRecall, diffVi } from './viet.js';
-import { speak, canListen, listen } from './speech.js';
+import { speak, canListen, listen, hush } from './speech.js';
+import { source } from './voice.js';
+import * as P from './place.js';
 import * as D from './dict.js';
 import * as Y from './sync.js';
 import { typeHint, wireViInput, gradeTyped } from './typing.js';
+import { glossHTML } from './gloss.js';
 
 let C = null; // shared helpers from app.js
 const KW = window.KEYWORDS || [];
@@ -30,8 +33,11 @@ const doneMark = (key) => (S.progress(key) ? `<span class="kw-done" title="Done"
 
 // ---------- small helpers ----------
 const vi = (t) => `<span class="vi" lang="vi">${toneHTML(t)}</span>`;
+/** The same, with each word's meaning underneath. Not for questions: it would give the answer away. */
+const viG = (t) => glossHTML(t) || vi(t);
 // speak and wait, but never hang: some browsers never report the end of speech (or have no Vietnamese voice)
-const say = (t, opts) => Promise.race([speak(t, opts), new Promise((r) => setTimeout(r, 1200 + t.length * 120))]);
+// (recordings can be slow and unhurried, so they get longer)
+const say = (t, opts) => Promise.race([speak(t, opts), new Promise((r) => setTimeout(r, source(t) ? 15000 : 1200 + t.length * 120))]);
 const NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const one = (a) => a[Math.floor(Math.random() * a.length)];
 const isLetter = (ch) => !!ch && /\p{L}/u.test(ch);
@@ -46,6 +52,8 @@ function hlHTML(text, phrases = []) {
     }
   }
   marks.sort((a, b) => a[0] - b[0]);
+  const glossed = glossHTML(text, marks);
+  if (glossed) return glossed;
   let out = '', last = 0;
   for (const [a, b] of marks) {
     if (a < last) continue;
@@ -97,7 +105,7 @@ function exercises() {
       const g = gradeTyped(inp.value, [s.vi, ...(s.alt || [])], s.en);
       done(g.ok, g.html, g.warn ? { warn: g.warn } : {});
     };
-    $('.skip', box).onclick = () => done(false, `${vi(s.vi)} <span class="sol-en">${esc(s.en)}</span>`);
+    $('.skip', box).onclick = () => done(false, `${viG(s.vi)} <span class="sol-en">${esc(s.en)}</span>`);
   };
 
   // Put word tiles in order.
@@ -114,7 +122,7 @@ function exercises() {
       b.onclick = () => { (b.parentNode === tl ? built : tl).appendChild(b); chk.disabled = !built.children.length; speak(w); };
       tl.appendChild(b);
     });
-    const finish = (ok) => { $$('button', box).forEach((b) => (b.disabled = true)); answer(ok, `${vi(s.vi)} ${playBtn(s.vi)}`); speak(s.vi); };
+    const finish = (ok) => { $$('button', box).forEach((b) => (b.disabled = true)); answer(ok, `${viG(s.vi)} ${playBtn(s.vi)}`); speak(s.vi); };
     chk.onclick = () => finish($$('.tile', built).map((b) => b.textContent).join(' ') === words.join(' '));
     $('.skip', box).onclick = () => finish(false);
   };
@@ -123,11 +131,11 @@ function exercises() {
   EX.choice = (s, box, answer) => {
     const order = s.keep ? s.options.map((o, i) => i) : shuffle(s.options.map((o, i) => i));
     const opt = (i) => (s.optVi ? vi(s.options[i]) : esc(s.options[i]));
-    const prompt = s.audio && !s.q ? `<div class="listen-big">${playBtn(s.audio, 'Play again')}</div>`
+    const prompt = s.audio && !s.q ? `<div class="listen-big">${playBtn(s.audio, 'Play again', s.standard)}</div>`
       : `${s.q ? `<p class="prompt">${esc(s.q)}</p>` : ''}${s.qvi ? `<div class="prompt-row"><p class="big sent">${vi(s.qvi)}</p>${playBtn(s.qvi)}</div>` : ''}${s.audio ? `<div class="listen-big">${playBtn(s.audio, 'Play again')}</div>` : ''}`;
     box.innerHTML = `<p class="prompt-label">${esc(s.label || 'Choose the answer')}</p>${prompt}
       <div class="choices">${order.map((i, n) => `<button class="choice" data-i="${i}"><kbd>${n + 1}</kbd>${opt(i)}</button>`).join('')}</div>`;
-    if (s.audio) speak(s.audio); else if (s.qvi) speak(s.qvi);
+    if (s.audio) speak(s.audio, { standard: s.standard }); else if (s.qvi) speak(s.qvi);
     const btns = $$('.choice', box);
     const choose = (b) => {
       if (b.disabled) return;
@@ -135,7 +143,7 @@ function exercises() {
       btns.forEach((x) => { x.disabled = true; if (+x.dataset.i === s.a) x.classList.add('right'); });
       if (!ok) b.classList.add('wrong');
       const say = s.audio || (s.optVi ? s.options[s.a] : '');
-      answer(ok, `${s.why ? `<span>${esc(s.why)}</span> ` : ''}${say ? `${vi(say)} ${playBtn(say)}` : ''}`);
+      answer(ok, `${s.why ? `<span>${esc(s.why)}</span> ` : ''}${say ? `${vi(say)} ${playBtn(say, 'Play', s.standard)}` : ''}`);
     };
     btns.forEach((b) => (b.onclick = () => choose(b)));
     setKeys(box, (e) => { const n = +e.key; if (n >= 1 && n <= btns.length) choose(btns[n - 1]); });
@@ -146,7 +154,7 @@ function exercises() {
   EX.shadow = (s, box, answer) => {
     const rec = !canListen() && !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
     box.innerHTML = `<p class="prompt-label">Listen, then say it the same way</p>
-      <div class="intro-card"><p class="big sent">${vi(s.vi)}</p><div class="row">${playBtn(s.vi)}${slowBtn(s.vi)}</div><p class="en">${esc(s.en)}</p></div>
+      <div class="intro-card"><p class="big sent">${viG(s.vi)}</p><div class="row">${playBtn(s.vi)}${slowBtn(s.vi)}</div><p class="en">${esc(s.en)}</p></div>
       <div class="mic-area">${canListen() || rec ? `<button class="mic">${ICON.mic}<span>${rec ? 'Record yourself' : 'Tap and speak'}</span></button>` : ''}
       <p class="heard" aria-live="polite">${canListen() || rec ? '' : 'Say it out loud a few times, copying the tones, then continue.'}</p></div>
       <div class="row"><button class="btn ghost skip">${canListen() || rec ? 'Skip' : 'Done'}</button></div>`;
@@ -298,7 +306,7 @@ function patterns() {
         <p class="formula" lang="vi">${esc(p.form)}</p>
         <p>${esc(p.note)}</p>
         <h2>Examples</h2>
-        <ul class="ex-list">${p.ex.map(([v, e]) => `<li>${playBtn(v)}<div><p>${vi(v)}</p><p class="en">${esc(e)}</p></div></li>`).join('')}</ul>
+        <ul class="ex-list">${p.ex.map(([v, e]) => `<li>${playBtn(v)}<div><p>${viG(v)}</p><p class="en">${esc(e)}</p></div></li>`).join('')}</ul>
         <a class="btn primary wide" href="#/learn/patterns/${id}/go">${S.progress('pat:' + id) ? 'Drill again' : 'Drill this pattern'}</a>
         <p class="hint-line">Put each sentence's words in order, then type it from memory.</p>
       </article>
@@ -339,7 +347,7 @@ function sounds() {
         ${u.body.map((b) => `<p>${esc(b)}</p>`).join('')}
         <h2>Listen and compare</h2>
         <p class="muted">Tap each word, then say it yourself. Go back and forth until you can hear the difference.</p>
-        ${u.sets.map((set) => `<div class="snd-set">${set.map((w) => `<button type="button" class="snd" data-say="${esc(w)}"><span class="vi" lang="vi">${toneHTML(w)}</span><small>${esc(u.gloss?.[w] || '')}</small></button>`).join('')}</div>`).join('')}
+        ${u.sets.map((set) => `<div class="snd-set">${set.map((w) => `<button type="button" class="snd" data-std data-say="${esc(w)}"><span class="vi" lang="vi">${toneHTML(w)}</span><small>${esc(u.gloss?.[w] || '')}</small></button>`).join('')}</div>`).join('')}
         ${u.noQuiz ? '' : `<a class="btn primary wide" href="#/learn/sounds/${id}/go">Test your ear</a>`}
         ${id === 'tones' ? '<a class="btn wide" href="#/practice/tones/go">Tone trainer with your words</a>' : ''}
       </article>
@@ -352,7 +360,7 @@ function sounds() {
     for (let n = 0; n < 8; n++) {
       const set = one(u.sets), real = set.filter((w) => !u.real || u.real.includes(w));
       const target = one(real.length ? real : set);
-      steps.push({ t: 'choice', label: 'Which word did you hear?', audio: target, options: set, a: set.indexOf(target), optVi: true, keep: true, why: u.gloss?.[target] ? `${target} = ${u.gloss[target]}` : '' });
+      steps.push({ t: 'choice', standard: true, label: 'Which word did you hear?', audio: target, options: set, a: set.indexOf(target), optVi: true, keep: true, why: u.gloss?.[target] ? `${target} = ${u.gloss[target]}` : '' });
     }
     runSession(steps, {
       exit: `#/learn/sounds/${id}`,
@@ -403,12 +411,12 @@ function stories() {
         <label class="check"><input type="checkbox" class="show-vi"> Show Vietnamese</label>
         <label class="check"><input type="checkbox" class="show-en"> Show English</label>
       </div>
-      <ol class="story hide-vi hide-en">${st.lines.map(([v, e], i) => `<li data-i="${i}">${playBtn(v)}<div><p>${vi(v)}</p><p class="en">${esc(e)}</p></div></li>`).join('')}</ol>
+      <ol class="story hide-vi hide-en">${st.lines.map(([v, e], i) => `<li data-i="${i}">${playBtn(v)}<div><p>${viG(v)}</p><p class="en">${esc(e)}</p></div></li>`).join('')}</ol>
       <div class="row story-next"><a class="btn primary" href="#/practice/stories/${id}/go">Answer the questions</a><a class="btn" href="#/practice/shadow/go?story=${id}">Shadow this story</a></div>`;
     const list = $('.story', view), btn = $('.play-all', view);
     $('.show-vi', view).onchange = (e) => list.classList.toggle('hide-vi', !e.target.checked);
     $('.show-en', view).onchange = (e) => list.classList.toggle('hide-en', !e.target.checked);
-    const stop = () => { playing = false; speechSynthesis?.cancel?.(); $$('li', list).forEach((li) => li.classList.remove('now')); $('span', btn).textContent = 'Play the story'; };
+    const stop = () => { playing = false; hush(); $$('li', list).forEach((li) => li.classList.remove('now')); $('span', btn).textContent = 'Play the story'; };
     btn.onclick = async () => {
       if (playing) return stop();
       playing = true; $('span', btn).textContent = 'Stop';
@@ -421,7 +429,7 @@ function stories() {
       }
       if (playing) stop();
     };
-    C.setCleanup(() => { playing = false; speechSynthesis?.cancel?.(); });
+    C.setCleanup(() => { playing = false; hush(); });
   });
   route(/^\/practice\/stories\/([\w-]+)\/go$/, (id) => {
     const st = STORIES.find((x) => x.id === id);
@@ -444,20 +452,21 @@ function talk() {
   route(/^\/practice\/talk\/([\w-]+)\/go$/, (id) => {
     const d = DIALOGUES.find((x) => x.id === id);
     if (!d) return go('#/practice/talk');
+    const hash = `/practice/talk/${id}/go`, saved = P.session(hash)?.data;
     let idx = 0, alive = true, yours = 0, firstTry = 0;
     view.innerHTML = `
       <div class="session talk">
-        <div class="session-top"><a class="close" href="#/practice/talk" aria-label="Quit">${ICON.close}</a><div class="bar thin"><i></i></div></div>
+        <div class="session-top"><a class="close" href="#/practice/talk" aria-label="Quit">${ICON.close}</a><div class="bar thin"><i></i></div>${saved ? C.startOver : ''}</div>
         <p class="talk-setting">${esc(d.setting)}</p>
         <ol class="chat" aria-live="polite"></ol>
         <div class="talk-turn" hidden></div>
       </div>`;
     const chat = $('.chat', view), turn = $('.talk-turn', view), bar = $('.bar i', view);
-    C.setCleanup(() => { alive = false; speechSynthesis?.cancel?.(); });
+    C.setCleanup(() => { alive = false; hush(); });
     const bubble = (who, v, e, extra = '') => {
       const li = document.createElement('li');
       li.className = who;
-      li.innerHTML = `<div class="bub"><p>${vi(v)}</p><p class="en">${esc(e)}</p>${extra}</div>${playBtn(v)}`;
+      li.innerHTML = `<div class="bub"><p>${viG(v)}</p><p class="en">${esc(e)}</p>${extra}</div>${playBtn(v)}`;
       chat.appendChild(li);
       li.scrollIntoView({ block: 'end', behavior: 'smooth' });
     };
@@ -465,6 +474,7 @@ function talk() {
       if (!alive) return;
       bar.style.width = `${(idx / d.lines.length) * 100}%`;
       if (idx >= d.lines.length) return finish();
+      P.keep(hash, { n: idx + 1, of: d.lines.length, exit: '/practice/talk', data: { idx, yours, firstTry } });
       const [who, v, e, alt = []] = d.lines[idx];
       if (who === 'them') {
         bubble('them', v, e);
@@ -505,7 +515,7 @@ function talk() {
       };
       $('.show', turn).onclick = () => {
         shown = true;
-        fbx.innerHTML = `<div class="feedback-inline">${vi(v)} ${playBtn(v)}<br><small>Now type it (or say it) yourself.</small></div>`;
+        fbx.innerHTML = `<div class="feedback-inline">${viG(v)} ${playBtn(v)}<br><small>Now type it (or say it) yourself.</small></div>`;
         speak(v);
         inp.value = ''; inp.focus();
       };
@@ -531,11 +541,17 @@ function talk() {
       const score = yours ? Math.round((firstTry / yours) * 100) : 100;
       S.markDone('talk:' + id, score); finishXP(10 + firstTry);
       const i = DIALOGUES.findIndex((x) => x.id === id), n = DIALOGUES[i + 1];
+      P.finish(hash, n ? `/practice/talk/${n.id}/go` : null);
       turn.hidden = false;
       turn.innerHTML = `<div class="result"><p class="big" lang="vi">${score >= 80 ? 'Giỏi lắm!' : 'Tốt lắm!'}</p><p>You said <b>${firstTry} of ${yours}</b> lines right first time.</p><p class="xp">+${10 + firstTry} XP</p>
         <div class="row">${n ? `<a class="btn primary" href="#/practice/talk/${n.id}/go">Next: ${esc(n.title)}</a>` : ''}<button class="btn again">Do it again</button><a class="btn" href="#/practice/talk">Done</a></div></div>`;
       $('.again', turn).onclick = () => C.render();
     };
+    if (saved && saved.idx < d.lines.length) {
+      // put the conversation so far back on screen, without playing it again
+      ({ idx, yours, firstTry } = saved);
+      d.lines.slice(0, idx).forEach(([who, v, e]) => bubble(who, v, e));
+    }
     step();
   });
 }

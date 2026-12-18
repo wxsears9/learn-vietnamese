@@ -1,10 +1,13 @@
 import * as S from './store.js';
 import { toneHTML, esc, checkVi, fold, toneOf, TONES, attachTelex, WORD_RE, normAnswer, hasViMarks, attachAccentBar } from './viet.js';
-import { speak, canSpeak, viVoices, canListen, listen, voicesReady } from './speech.js';
+import { speak, hush, canSpeak, viVoices, canListen, listen, voicesReady } from './speech.js';
 import * as D from './dict.js';
 import * as T from './translate.js';
 import * as Y from './sync.js';
 import { typeHint, wireViInput, gradeTyped } from './typing.js';
+import { glossHTML } from './gloss.js';
+import * as P from './place.js';
+import { installVoice } from './voicepage.js';
 import { installExtras, mistakeCount, kwDoneCount, kwTotal } from './extra.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -32,8 +35,11 @@ const lessonItems = (lid) => [...ITEMS.values()].filter((x) => x.lid === lid);
 const learnedItems = () => Object.keys(S.get().cards).map(item).filter(Boolean);
 const allLessonIds = UNITS.flatMap((u) => u.lessons);
 
-const playBtn = (text, label = 'Play') => `<button class="play" data-say="${esc(text)}" aria-label="${label}: ${esc(text)}">${ICON.play}</button>`;
+// standard: always the device voice, for tone and sound drills
+const playBtn = (text, label = 'Play', standard = false) => `<button class="play"${standard ? ' data-std' : ''} data-say="${esc(text)}" aria-label="${label}: ${esc(text)}">${ICON.play}</button>`;
 const viHTML = (t) => `<span class="vi" lang="vi">${toneHTML(t)}</span>`;
+// with each word's meaning underneath (not in questions: it would give the answer away)
+const viGloss = (t) => glossHTML(t) || viHTML(t);
 const starBtn = (on) => `<button class="icon-btn fav" aria-pressed="${on}" aria-label="Favourite" title="Favourite">${ICON.star}</button>`;
 
 const ICON = {
@@ -48,7 +54,7 @@ const ICON = {
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-say]');
-  if (b) { e.preventDefault(); e.stopPropagation(); speak(b.dataset.say); }
+  if (b) { e.preventDefault(); e.stopPropagation(); speak(b.dataset.say, { standard: 'std' in b.dataset }); }
 });
 
 // ---------- tone contour drawing ----------
@@ -72,10 +78,14 @@ function render() {
   for (const [re, fn] of routes) {
     const m = hash.match(re);
     if (m) {
-      const tab = hash.split('/')[1];
-      $$('.nav a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === tab || (tab === 'lesson' && a.dataset.tab === 'learn')));
-      document.body.classList.toggle('in-session', /^\/(lesson\/[^/]+\/go|practice\/.+\/go|review\/go|learn\/.+\/go)/.test(hash));
-      fn(...m.slice(1).map(decodeURIComponent));
+      P.visit(hash);
+      const sec = hash.split('/')[1];
+      // in the middle of something, that's the Current tab
+      const tab = /\/go(\?|$)/.test(hash) && P.place() === hash ? 'current' : { lesson: 'learn', voice: 'practice' }[sec] || sec;
+      $$('.nav a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === tab));
+      document.body.classList.toggle('in-session', /^\/(lesson\/[^/]+\/go|practice\/.+\/go|review\/go|learn\/.+\/go|voice\/rec\/)/.test(hash));
+      fn(...m.slice(1).map((x) => x && decodeURIComponent(x)));
+      showPlace();
       view.focus({ preventScroll: true });
       window.scrollTo(0, 0);
       return;
@@ -84,6 +94,35 @@ function render() {
   location.hash = '#/home';
 }
 window.addEventListener('hashchange', render);
+/** Name the current place in the menu, and mark anything on this page that's half done. */
+function showPlace() {
+  const c = P.current();
+  const sub = $('.nav .cur-sub');
+  sub.textContent = c ? c.title : '';
+  sub.closest('a').title = c ? `Back to: ${c.title}` : '';
+  $$('a.btn[href$="/go"], a.btn[href*="/go?"]', view).forEach((a) => {
+    const s = P.session(a.getAttribute('href'));
+    if (s && !a.closest('.result')) a.textContent = `Carry on (${s.n} of ${s.of})`;
+  });
+  $$('.pat-list a[href$="/go"], .mode-list a[href$="/go"]', view).forEach((a) => {
+    const s = P.session(a.getAttribute('href'));
+    if (s) (a.querySelector('strong') || a).insertAdjacentHTML('beforeend', ` <span class="pill">${s.n} of ${s.of}</span>`);
+  });
+}
+const startOver = '<button type="button" class="start-over">Start over</button>';
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.start-over')) return;
+  P.restart(location.hash);
+  render();
+});
+
+// ---------- CURRENT ----------
+route(/^\/current$/, () => {
+  const c = P.current();
+  if (c) return location.replace('#' + c.hash);
+  view.innerHTML = `<header class="page-head"><h1>Current</h1></header>
+    <div class="empty"><p>Nothing on the go. Start a lesson, a drill or a conversation and this tab brings you back to the exact spot, even after you close the app.</p><a class="btn primary" href="#/learn">Choose a lesson</a></div>`;
+});
 const go = (h) => { location.hash = h; };
 
 function applyPrefs() {
@@ -103,6 +142,7 @@ route(/^\/home$/, () => {
   const wotd = words[seed % words.length];
   const days = S.lastDays(7);
   const dow = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const cur = P.current();
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   view.innerHTML = `
     <header class="page-head home-head">
@@ -118,7 +158,8 @@ route(/^\/home$/, () => {
       <div class="streak" aria-label="${streak} day streak"><b>${streak}</b><span>day${streak === 1 ? '' : 's'} in a row</span></div>
     </section>
     <section class="actions">
-      ${next ? `<a class="action primary" href="#/lesson/${next}"><small>${done ? 'Next lesson' : 'Start here'}</small><strong>${esc(LESSONS[next].title)}</strong><span lang="vi">${esc(LESSONS[next].vi)}</span></a>` : `<a class="action primary" href="#/practice"><small>Course complete</small><strong>Keep practising</strong></a>`}
+      ${cur ? `<a class="action primary wide" href="#${esc(cur.hash)}"><small>Carry on where you were</small><strong lang="vi">${esc(cur.title)}</strong><span>${esc(cur.kind)}${cur.of ? `, ${cur.n} of ${cur.of}` : ''}</span></a>` : ''}
+      ${next ? `<a class="action${cur ? '' : ' primary'}" href="#/lesson/${next}"><small>${done ? 'Next lesson' : 'Start here'}</small><strong>${esc(LESSONS[next].title)}</strong><span lang="vi">${esc(LESSONS[next].vi)}</span></a>` : `<a class="action${cur ? '' : ' primary'}" href="#/practice"><small>Course complete</small><strong>Keep practising</strong></a>`}
       <a class="action ${due ? 'due' : ''}" href="#/review"><small>Flashcards</small><strong>${due ? `${due} to review` : 'All caught up'}</strong><span>${Object.keys(st.cards).length} words in your deck</span></a>
       ${mistakeCount() ? `<a class="action due" href="#/practice/mistakes"><small>Mistake review</small><strong>${mistakeCount()} to put right</strong><span>Questions you got wrong</span></a>` : ''}
       <a class="action" href="#/learn/words"><small>Key words</small><strong>${kwDoneCount()} of ${kwTotal()} learned</strong><span>Glue words and how to use them</span></a>
@@ -178,11 +219,11 @@ route(/^\/lesson\/([^/]+)$/, (id) => {
   const items = lessonItems(id);
   const words = items.filter((x) => x.kind === 'w'), phrases = items.filter((x) => x.kind === 'p');
   const idx = allLessonIds.indexOf(id);
-  const row = (x) => `<li>${playBtn(viOf(x))}<div><p>${viHTML(viOf(x))}${altOf(x) ? ` <span class="alt-inline">${set().dialect === 'S' ? 'N' : 'S'}: <span lang="vi">${toneHTML(altOf(x))}</span></span>` : ''}</p><p class="en">${esc(x.en)}${x.note ? ` <span class="note">${esc(x.note)}</span>` : ''}</p></div></li>`;
+  const row = (x) => `<li>${playBtn(viOf(x))}<div><p>${viGloss(viOf(x))}${altOf(x) ? ` <span class="alt-inline">${set().dialect === 'S' ? 'N' : 'S'}: <span lang="vi">${toneHTML(altOf(x))}</span></span>` : ''}</p><p class="en">${esc(x.en)}${x.note ? ` <span class="note">${esc(x.note)}</span>` : ''}</p></div></li>`;
   view.innerHTML = `
     <header class="page-head"><a class="back" href="#/learn" aria-label="All lessons">${ICON.back}</a><div><h1>${esc(L.title)}</h1><p class="sub" lang="vi">${esc(L.vi)}</p></div></header>
     <a class="btn primary wide sticky-start" href="#/lesson/${id}/go">${S.get().lessons[id] ? 'Practise again' : 'Start lesson'}</a>
-    ${L.tones ? `<section class="tone-table">${TONES.map((t, i) => `<div class="tone-row">${contour(i)}<div><strong class="t${i}" lang="vi">${t.name}</strong><span>${t.en}</span></div>${playBtn(['ma', 'mà', 'má', 'mả', 'mã', 'mạ'][i])}</div>`).join('')}</section>` : ''}
+    ${L.tones ? `<section class="tone-table">${TONES.map((t, i) => `<div class="tone-row">${contour(i)}<div><strong class="t${i}" lang="vi">${t.name}</strong><span>${t.en}</span></div>${playBtn(['ma', 'mà', 'má', 'mả', 'mã', 'mạ'][i], 'Play', true)}</div>`).join('')}</section>` : ''}
     <section class="notes">${L.notes.map(([h, t]) => `<details open><summary>${esc(h)}</summary><p>${t}</p></details>`).join('')}</section>
     <section><h2>Words</h2><ul class="vocab">${words.map(row).join('')}</ul></section>
     ${phrases.length ? `<section><h2>Phrases</h2><ul class="vocab">${phrases.map(row).join('')}</ul></section>` : ''}
@@ -233,10 +274,18 @@ function distractors(it, n, field) {
 
 function runSession(steps, { exit, finish, title }) {
   let queue = steps.map((s) => ({ ...s })), pos = 0, total = 0, correct = 0;
+  // pick up a half-finished session where it was left
+  const hash = location.hash.slice(1), saved = P.session(hash)?.data;
+  let resumed = false;
+  if (saved?.queue) {
+    const back = saved.queue.map(({ iid, ...s }) => (iid ? { ...s, it: item(iid) } : s));
+    if (back.length && back.every((s) => EX[s.t] && (!('it' in s) || s.it))) { queue = back; ({ pos, total, correct } = saved); resumed = pos > 0; }
+  }
+  const keep = () => P.keep(hash, { n: Math.min(pos + 1, queue.length), of: queue.length, exit, data: { pos, total, correct, queue: queue.map(({ it, ...s }) => (it ? { ...s, iid: it.id } : s)) } });
   const retried = new Set();
   view.innerHTML = `
     <div class="session">
-      <div class="session-top"><a class="close" href="${exit}" aria-label="Quit">${ICON.close}</a><div class="bar thin"><i></i></div></div>
+      <div class="session-top"><a class="close" href="${exit}" aria-label="Quit">${ICON.close}</a><div class="bar thin"><i></i></div>${resumed ? startOver : ''}</div>
       <div class="ex" aria-live="polite"></div>
       <div class="feedback" hidden></div>
     </div>`;
@@ -247,12 +296,13 @@ function runSession(steps, { exit, finish, title }) {
     if (!fb.hidden || !exKey) onKey?.(e); else exKey(e);
   };
   document.addEventListener('keydown', keyHandler);
-  cleanup = () => { document.removeEventListener('keydown', keyHandler); speechSynthesis?.cancel?.(); };
+  cleanup = () => { document.removeEventListener('keydown', keyHandler); hush(); };
 
   function next() {
     fb.hidden = true; fb.className = 'feedback';
     bar.style.width = `${(pos / queue.length) * 100}%`;
     if (pos >= queue.length) return done();
+    keep();
     const s = queue[pos++];
     onKey = null; exKey = null;
     EX[s.t](s, box, answer);
@@ -266,6 +316,7 @@ function runSession(steps, { exit, finish, title }) {
         if (!s.retry) S.addMistake(s);
         if (!s.retry && !retried.has(s)) { retried.add(s); queue.push({ ...s, retry: true }); }
       }
+      keep(); // answered, so coming back later starts at the next one
     }
     fb.hidden = false;
     fb.className = 'feedback ' + (opts.neutral ? 'neutral' : ok ? (opts.warn ? 'warn' : 'good') : 'bad');
@@ -280,6 +331,8 @@ function runSession(steps, { exit, finish, title }) {
   function done() {
     const score = total ? Math.round((correct / total) * 100) : 100;
     const res = finish(Math.min(100, score), correct) || {};
+    P.finish(hash, res.next ? `/lesson/${res.next}` : res.nextHref || null);
+    showPlace();
     box.innerHTML = `
       <div class="result">
         <p class="big" lang="vi">${score >= 80 ? 'Giỏi lắm!' : score >= 50 ? 'Tốt lắm!' : 'Cố lên!'}</p>
@@ -294,13 +347,13 @@ function runSession(steps, { exit, finish, title }) {
   next();
 }
 
-const solution = (it) => `${viHTML(viOf(it))} <span class="sol-en">${esc(it.en)}</span>`;
+const solution = (it) => `${viGloss(viOf(it))} <span class="sol-en">${esc(it.en)}</span>`;
 
 const EX = {
   intro(s, box, answer) {
     const it = s.it;
     box.innerHTML = `<p class="prompt-label">${it.kind === 'p' ? 'New phrase' : 'New word'}</p>
-      <div class="intro-card"><p class="big">${viHTML(viOf(it))}</p>${playBtn(viOf(it))}<p class="en">${esc(it.en)}</p>
+      <div class="intro-card"><p class="big">${viGloss(viOf(it))}</p>${playBtn(viOf(it))}<p class="en">${esc(it.en)}</p>
       ${altOf(it) ? `<p class="alt">${set().dialect === 'S' ? 'In the North' : 'In the South'}: ${viHTML(altOf(it))}</p>` : ''}
       ${it.note ? `<p class="note">${esc(it.note)}</p>` : ''}</div>`;
     speak(viOf(it));
@@ -343,7 +396,7 @@ const EX = {
       b.onclick = () => { (b.parentNode === tl ? built : tl).appendChild(b); chk.disabled = !built.children.length; speak(w); };
       tl.appendChild(b);
     });
-    const finish = (ok) => { $$('button', box).forEach((b) => (b.disabled = true)); answer(ok, `${viHTML(target)} ${playBtn(target)}`); speak(target); };
+    const finish = (ok) => { $$('button', box).forEach((b) => (b.disabled = true)); answer(ok, `${viGloss(target)} ${playBtn(target)}`); speak(target); };
     chk.onclick = () => finish($$('.tile', built).map((b) => b.textContent).join(' ') === words.join(' '));
     $('.skip', box).onclick = () => finish(false);
   },
@@ -351,10 +404,10 @@ const EX = {
     const it = s.it, syl = (viOf(it).match(WORD_RE) || [viOf(it)])[0], tone = toneOf(syl);
     const south = set().dialect === 'S';
     box.innerHTML = `<p class="prompt-label">Which tone do you hear?</p>
-      <div class="listen-big">${playBtn(syl, 'Play again')}</div>
+      <div class="listen-big">${playBtn(syl, 'Play again', true)}</div>
       <div class="tone-choices">${TONES.map((t, i) => `<button class="choice tone-choice" data-i="${i}">${contour(i)}<span class="t${i}" lang="vi">${t.name}</span></button>`).join('')}</div>
       ${south ? '<p class="hint-line">In Southern speech hỏi and ngã sound the same, so either counts.</p>' : ''}`;
-    speak(syl);
+    speak(syl, { standard: true });
     $$('.tone-choice', box).forEach((b) => (b.onclick = () => {
       const i = +b.dataset.i;
       const ok = i === tone || (south && [3, 4].includes(i) && [3, 4].includes(tone));
@@ -470,7 +523,7 @@ route(/^\/review\/go(\?ahead)?$/, (ahead) => {
     const dir = Math.random() < 0.55 ? 'vi' : 'en';
     area.innerHTML = `<div class="flash">
       <div class="face f-front">${dir === 'vi' ? `<p class="big">${viHTML(viOf(it))}</p>${playBtn(viOf(it))}` : `<p class="prompt">${esc(it.en)}</p>`}</div>
-      <div class="face f-back" hidden>${dir === 'vi' ? `<p class="prompt">${esc(it.en)}</p>` : `<p class="big">${viHTML(viOf(it))}</p>${playBtn(viOf(it))}`}${altOf(it) ? `<p class="alt">${set().dialect === 'S' ? 'North' : 'South'}: ${viHTML(altOf(it))}</p>` : ''}</div>
+      <div class="face f-back" hidden>${dir === 'vi' ? `<p class="prompt">${esc(it.en)}</p>` : `<p class="big">${viGloss(viOf(it))}</p>${playBtn(viOf(it))}`}${altOf(it) ? `<p class="alt">${set().dialect === 'S' ? 'North' : 'South'}: ${viHTML(altOf(it))}</p>` : ''}</div>
       </div>
       <div class="flash-actions"><button class="btn primary wide reveal">Show answer</button>
       <div class="grades" hidden>${['Again', 'Hard', 'Good', 'Easy'].map((g, n) => `<button class="grade g${n}" data-g="${n}"><b>${g}</b><small>${S.intervalLabel(id, n)}</small></button>`).join('')}</div></div>`;
@@ -509,6 +562,7 @@ route(/^\/practice$/, () => {
       <li><a href="#/practice/talk"><strong>Conversations</strong><span>Role-play real situations: ordering coffee, taking a taxi, bargaining. Say or type your lines.</span></a></li>
       <li><a href="#/practice/shadow/go"><strong>Shadowing</strong><span>Hear a sentence and say it straight back, copying the tones and rhythm${canListen() ? '. Your speech is checked word by word' : ''}.</span></a></li>
       <li><a href="#/practice/stories"><strong>Listening stories</strong><span>Short stories read aloud, line by line, with questions afterwards.</span></a></li>
+      <li><a href="#/voice"><strong>Real voice</strong><span>Record someone you know and hear them instead of the device voice.</span></a></li>
     </ul>
     <h2 class="mode-head">Grammar and review</h2>
     <ul class="mode-list">
@@ -519,7 +573,7 @@ route(/^\/practice$/, () => {
     <h2 class="mode-head">Quick drills</h2>
     <p class="sub">${n >= 8 ? `Uses the ${n} words and phrases you've learned.` : 'Finish a few lessons and these drills will focus on your words. Until then they use the first lessons.'}</p>
     <ul class="mode-list">${modes.map(([k, t, d]) => `<li><a href="#/practice/${k}/go"><strong>${t}</strong><span>${d}</span></a></li>`).join('')}</ul>
-    <section class="tone-table"><h2>The six tones</h2>${TONES.map((t, i) => `<div class="tone-row">${contour(i)}<div><strong class="t${i}" lang="vi">${t.name}</strong><span>${t.en}</span></div>${playBtn(['ba', 'bà', 'bá', 'bả', 'bã', 'bạ'][i])}</div>`).join('')}</section>`;
+    <section class="tone-table"><h2>The six tones</h2>${TONES.map((t, i) => `<div class="tone-row">${contour(i)}<div><strong class="t${i}" lang="vi">${t.name}</strong><span>${t.en}</span></div>${playBtn(['ba', 'bà', 'bá', 'bả', 'bã', 'bạ'][i], 'Play', true)}</div>`).join('')}</section>`;
 });
 
 route(/^\/practice\/(tones|listen|speak|build|type|quiz)\/go$/, (mode) => {
@@ -746,6 +800,7 @@ route(/^\/settings$/, async () => {
       </div>
       <p class="muted">Where the regions use different words (bố / ba, đắt / mắc), lessons and flashcards show your choice first and the other underneath.</p>
       <label class="toggle"><input type="checkbox" name="toneColor" ${s.toneColor ? 'checked' : ''}><span>Colour Vietnamese words by tone</span></label>
+      <label class="toggle"><input type="checkbox" name="gloss" ${s.gloss !== false ? 'checked' : ''}><span>Show each word's meaning under sentences</span></label>
       ${toneLegend()}
     </section>
     <section class="set">
@@ -757,6 +812,7 @@ route(/^\/settings$/, async () => {
       ${voices.length ? `<label class="field"><span>Vietnamese voice</span><select name="voice"><option value="">Automatic</option>${voices.map((v) => `<option value="${esc(v.voiceURI)}" ${s.voice === v.voiceURI ? 'selected' : ''}>${esc(v.name)}${v.localService ? '' : ' (online)'}</option>`).join('')}</select></label>`
         : `<p class="error">No Vietnamese voice found on this device. ${/iPhone|iPad/.test(navigator.userAgent) ? 'On iPhone: Settings → Accessibility → Spoken Content → Voices → Vietnamese, then download a voice.' : 'On Mac: System Settings → Accessibility → Spoken Content → System voice → Manage Voices… → Vietnamese.'} Then reopen the app.</p>`}
       <label class="field"><span>Speed <output>${s.rate.toFixed(2)}×</output></span><input type="range" name="rate" min="0.5" max="1.2" step="0.05" value="${s.rate}"></label>
+      <p><a href="#/voice">Use a real person's voice</a>: record someone you know saying the app's phrases.</p>
       <button class="btn ghost test-voice">${ICON.play} Test: <span lang="vi">Xin chào, rất vui được gặp bạn</span></button>
     </section>
     <section class="set">
@@ -800,7 +856,7 @@ route(/^\/settings$/, async () => {
     if (!el.name || el.closest('.sync-form, .save')) return;
     if (el.name === 'dialect') S.setSetting('dialect', el.value);
     else if (el.name === 'goal') S.setSetting('goal', +el.value);
-    else if (el.name === 'toneColor' || el.name === 'telex') S.setSetting(el.name, el.checked);
+    else if (el.name === 'toneColor' || el.name === 'telex' || el.name === 'gloss') S.setSetting(el.name, el.checked);
     else if (el.name === 'voice' || el.name === 'mt') S.setSetting(el.name, el.value);
     else if (el.name === 'rate') S.setSetting('rate', +el.value);
     Y.scheduleSync();
@@ -867,7 +923,7 @@ route(/^\/settings$/, async () => {
     } catch { alert('That file isn\'t a progress export from this app.'); }
   };
   $('.reset', view).onclick = () => {
-    if (confirm('Delete all lessons, flashcards, streak and saved words on this device? This can\'t be undone.')) { S.reset(); render(); }
+    if (confirm('Delete all lessons, flashcards, streak and saved words on this device? This can\'t be undone.')) { S.reset(); P.clear(); render(); }
   };
 });
 
@@ -888,8 +944,9 @@ document.addEventListener('touchend', (e) => {
 // ---------- key words, patterns, sounds, stories, conversations, mistakes ----------
 installExtras({
   route, go, render, runSession, EX, view, $, $$, esc, viHTML, playBtn, starBtn, ICON, shuffle, pick, set, item, viOf,
-  learnTabs, solution, setKeys, distractors, ITEMS, setCleanup: (f) => { cleanup = f; },
+  learnTabs, solution, setKeys, distractors, ITEMS, startOver, setCleanup: (f) => { cleanup = f; },
 });
+installVoice({ route, go, render, view, $, $$, ICON, viHTML, viOf, ITEMS, item, wireVi: wireViInput, setCleanup: (f) => { cleanup = f; } });
 
 // ---------- boot ----------
 applyPrefs();
@@ -899,7 +956,7 @@ if ('serviceWorker' in navigator) {
   // and switch to it at a moment that won't interrupt anything (never mid-lesson or mid-download).
   const hadController = !!navigator.serviceWorker.controller;
   let updateReady = false;
-  const calm = () => /^(#\/?(home|learn(\/(words|patterns|sounds))?|lesson\/[^/]+|practice)?)?$/.test(location.hash);
+  const calm = () => /^(#\/?(home|learn(\/(words|patterns|sounds))?|lesson\/[^/]+|practice|voice)?)?$/.test(location.hash);
   navigator.serviceWorker.register('sw.js').then((reg) => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});

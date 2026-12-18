@@ -6,7 +6,7 @@ const DAY = 86400000;
 
 const DEFAULT = () => ({
   v: 1,
-  settings: { dialect: 'N', goal: 30, rate: 0.85, voice: '', telex: true, mt: 'auto', toneColor: true, upd: 0 },
+  settings: { dialect: 'N', goal: 30, rate: 0.85, voice: '', telex: true, mt: 'auto', toneColor: true, gloss: true, upd: 0 },
   lessons: {},   // id -> { done: ts, best: 0..100, upd }
   cards: {},     // id -> { due, ivl, ease, reps, lapses, upd }
   xp: {},        // 'YYYY-MM-DD' -> number
