@@ -1,13 +1,13 @@
 // Offline support. Bump VERSION whenever app files change so phones pick up the update.
-const VERSION = 'v19';
+const VERSION = 'v21';
 const SHELL = `htv-shell-${VERSION}`;
 const DICT = 'htv-dict-v2'; // keep in step with DICT_CACHE in js/dict.js
 const VENDOR = 'htv-vendor-v1';
 
 const SHELL_FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/fonts.css',
-  'js/app.js', 'js/extra.js', 'js/typing.js', 'js/store.js', 'js/viet.js', 'js/speech.js', 'js/dict.js', 'js/translate.js', 'js/sync.js', 'js/mt-worker.js',
-  'data/lessons.js', 'data/keywords.js', 'data/patterns.js', 'data/pronouns.js', 'data/sounds.js', 'data/stories.js', 'data/dialogues.js',
+  'js/app.js', 'js/extra.js', 'js/typing.js', 'js/gloss.js', 'js/place.js', 'js/voice.js', 'js/voicepage.js', 'js/store.js', 'js/viet.js', 'js/speech.js', 'js/dict.js', 'js/translate.js', 'js/sync.js', 'js/mt-worker.js',
+  'data/lessons.js', 'data/keywords.js', 'data/patterns.js', 'data/pronouns.js', 'data/sounds.js', 'data/stories.js', 'data/dialogues.js', 'data/gloss.js',
   'dict/manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'fonts/bvp-400-latin.woff2', 'fonts/bvp-400-latin-ext.woff2', 'fonts/bvp-400-vietnamese.woff2',

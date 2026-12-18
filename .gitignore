@@ -1,2 +1,5 @@
 .DS_Store
 __pycache__/
+
+# the voice model, voice samples and generated speech stay on this Mac
+voice/

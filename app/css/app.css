@@ -562,3 +562,45 @@ mark { background: color-mix(in srgb, var(--ochre) 30%, transparent); color: inh
 .mistake-list { margin-top: 18px; }
 .miss-n { color: var(--bad); font-weight: 700; font-size: 14px; }
 .sub + .btn.wide { margin-top: 16px; }
+
+/* ---------- each word's meaning under it ---------- */
+.gloss { display: inline-flex; flex-wrap: wrap; align-items: flex-start; gap: .3em .42em; max-width: 100%; vertical-align: top; }
+.gw { display: inline-flex; flex-direction: column; align-items: flex-start; }
+.gv { white-space: nowrap; line-height: 1.2; }
+.ge { font-size: max(12px, .4em); font-weight: 500; line-height: 1.25; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+.sent .gloss, .intro-card .gloss { gap: .4em .48em; }
+.chat li.you .bub .ge { color: color-mix(in srgb, var(--jade-ink) 78%, transparent); }
+.hide-vi .gloss { gap: .3em .42em; }
+.fb-text .gloss { flex: 0 1 auto; }
+
+/* ---------- current place ---------- */
+.cur { display: contents; }
+.cur-sub { display: none; }
+.action.wide { grid-column: 1 / -1; }
+.start-over { border: 0; background: none; color: var(--jade); font-weight: 600; font-size: 14.5px; padding: 8px 4px; cursor: pointer; white-space: nowrap; }
+@media (max-width: 420px) { .nav a { font-size: 10.5px; } }
+@media (min-width: 900px) {
+  .cur { display: flex; flex-direction: column; min-width: 0; }
+  .cur-sub:not(:empty) { display: block; font-size: 13px; font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
+}
+
+/* ---------- real voice ---------- */
+.voice-name input, .own-form input { width: 100%; font: inherit; padding: 11px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: inherit; }
+.voice-name input:focus, .own-form input:focus { border-color: var(--jade); outline: none; }
+.own-form { display: grid; gap: 10px; margin: 18px 0 22px; justify-items: start; }
+.own-form h3 { margin: 0; font-size: 17px; }
+.own-form .hint-line { margin: 0; }
+.voice-msg:empty { display: none; }
+.voice-sec { border-top: 1px solid var(--line); }
+.voice-sec summary { cursor: pointer; padding: 14px 0; font-weight: 700; }
+.voice-sec .pat-list { margin: 0 0 14px; }
+.vcount { font-size: 14px; white-space: nowrap; }
+.sample-text { font-size: 20px; font-weight: 600; line-height: 1.45; margin: 8px 0 12px; }
+.ai-steps li { margin-bottom: 18px; }
+.voice-list li .rec { flex: none; margin-left: auto; }
+.voice-list li .rec.on, .rec-sample.on { background: var(--bad); border-color: var(--bad); color: #fff; }
+.voice-list li.has .vplay { background: var(--jade); color: var(--jade-ink); }
+.voice-list .del[hidden] { display: none; }
+.ai-steps .row { margin-top: 10px; }
+/* stories: with English switched off, the word meanings go too */
+.story.hide-en .ge { visibility: hidden; }

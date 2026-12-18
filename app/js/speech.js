@@ -1,5 +1,24 @@
 // Text-to-speech (device voices, works offline) and speech recognition (online).
 import { get } from './store.js';
+import * as V from './voice.js';
+
+// Test mute: open with ?mute=1 and nothing is spoken or played in this tab, reloads included (?mute=0 turns it off).
+// What would have been said is listed in window.__mutedSounds, so a test can still check it.
+export const TEST_MUTE = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('mute');
+    if (q === '1') sessionStorage.setItem('testMute', '1');
+    if (q === '0') sessionStorage.removeItem('testMute');
+    return sessionStorage.getItem('testMute') === '1';
+  } catch { return false; }
+})();
+if (TEST_MUTE) {
+  window.__mutedSounds = [];
+  // recordings played back with new Audio(...) still run (so onended fires) but silently
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { this.muted = true; window.__mutedSounds.push('audio'); return play.call(this); };
+  console.info('Test mute is on: nothing will be spoken or played (?mute=0 to undo).');
+}
 
 let voices = [];
 function refresh() {
@@ -13,10 +32,30 @@ if ('speechSynthesis' in window) {
 export const viVoices = () => { refresh(); return voices; };
 export const canSpeak = () => 'speechSynthesis' in window;
 
-export function speak(text, { rate } = {}) {
+/** Stop whatever is being said, by the device voice or a recording. */
+export function hush() { V.stop(); window.speechSynthesis?.cancel?.(); }
+
+/**
+ * Say something: in the recorded person's voice if there's a clip of it, otherwise with the device voice.
+ * standard: always the device voice (tone drills and sound tests, where the exact tone is the question).
+ */
+export async function speak(text, { rate, standard } = {}) {
+  hush();
+  const src = standard ? null : V.source(text);
+  if (src) {
+    if (TEST_MUTE) window.__mutedSounds.push(`${src}:${text}`);
+    if (await V.play(text, src, { slow: rate < 0.7 })) return true;
+  }
+  return deviceVoice(text, rate);
+}
+function deviceVoice(text, rate) {
+  if (TEST_MUTE) {
+    // pretend to speak for about as long as the voice would, then report it finished
+    window.__mutedSounds.push(text);
+    return new Promise((res) => setTimeout(() => res(true), Math.min(3000, 300 + text.length * 40)));
+  }
   if (!canSpeak()) return Promise.resolve(false);
   refresh();
-  speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'vi-VN';
   const pref = get().settings.voice;

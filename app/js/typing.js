@@ -1,4 +1,5 @@
 // Shared bits for typing Vietnamese: Telex, the tone/letter buttons, and forgiving grading with feedback.
+import { glossHTML } from './gloss.js';
 import { attachTelex, attachAccentBar, gradeVi, diffVi, toneHTML, esc } from './viet.js';
 import { get } from './store.js';
 
@@ -21,7 +22,7 @@ const vi = (t) => `<span class="vi" lang="vi">${toneHTML(t)}</span>`;
 export function gradeTyped(typed, targets, en = '') {
   const g = gradeVi(typed, targets);
   const enPart = en ? ` <span class="sol-en">${esc(en)}</span>` : '';
-  if (g.level === 'exact') return { ...g, warn: null, html: `${vi(g.target)}${enPart}` };
+  if (g.level === 'exact') return { ...g, warn: null, html: `${glossHTML(g.target) || vi(g.target)}${enPart}` };
   const diff = `<span class="vi diff" lang="vi">${diffVi(typed, g.target)}</span>${enPart}`;
   if (g.level === 'tones') return { ...g, warn: 'Almost: check the tones', html: `${diff}<br><small class="muted">Words with a wavy line need a different tone or accent.</small>` };
   if (g.level === 'typo') {

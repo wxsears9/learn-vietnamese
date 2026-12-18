@@ -23,6 +23,9 @@ git push origin main && git push origin $(git subtree split --prefix app):refs/h
 - **Sentence patterns**: 17 core sentence shapes, each drilled by putting the words in order and then typing the sentence.
 - **Sounds**: a pronunciation course (tones, a/ă/â, o/ô/ơ, u/ư, ng/nh, t/th/đ, final consonants, Southern sounds) with minimal pairs and listening tests.
 - **Practice**: role-play conversations (café, taxi, market, directions, restaurant, hotel…) that you say or type; shadowing with a speech check; listening stories with questions; who-to-call-what (anh, chị, em, cô, chú…); mistake review (anything you got wrong comes back until you get it right); plus tone trainer, listening, speaking, sentence builder, spelling and mixed quiz. Speech checking needs internet.
+- **Word-by-word meanings**: each word's direct meaning sits under it in sentences (switch off in Settings). Questions leave it out until you've answered.
+- **Current tab**: goes back to the exact question or line you were on, even after closing the app.
+- **Real voice**: record someone saying the app's phrases and hear them instead of the device voice. Optionally make an AI copy of their voice on a Mac for the other sentences. Recordings stay on your devices. Only record someone who has agreed to it.
 - **Daily goal, XP and streak.**
 - **Dictionary**: 106,065 English→Vietnamese and 40,093 Vietnamese→English entries, fully offline. Accents are optional when searching. Vietnamese→English comes mainly from Wiktionary; each English entry starts with its common translations (hand-checked for the most frequent words in `tools/common_en_vi.tsv`, otherwise picked where Wiktionary and FVDP agree).
 - **Sentence translator**: online through MyMemory, or on the device with OPUS-MT models (about 210 MB, works with no internet).
@@ -38,12 +41,18 @@ app/                 the whole website (deploy this folder)
   data/lessons.js    course content (edit here to add lessons)
   data/keywords.js, patterns.js, sounds.js, pronouns.js, stories.js, dialogues.js   content for the newer sections
   js/extra.js        key words, patterns, sounds, stories, conversations, shadowing, pronouns, mistake review
+  data/gloss.js      word meanings, plus fixes for single sentences (rules are in js/gloss.js)
+  js/place.js        remembers where you were; js/voice.js, voicepage.js  recordings and AI clips (kept in IndexedDB)
   dict/              dictionary shards built by tools/build_dict.py
   vendor/transformers/  transformers.js 3.8.1 + ONNX runtime (on-device translation)
   sw.js              offline caching (bump VERSION when you change files)
 tools/build_dict.py  rebuilds dict/ from FVDP, Wiktionary (kaikki.org JSONL), the lesson words and tools/common_en_vi.tsv
 tools/export_lesson_words.mjs  exports the lesson vocabulary for build_dict.py
 ```
+
+## AI copy of a voice
+
+In the app: Practice → Real voice, record the sample and save the file to Downloads. Then double-click `tools/voice/make-voice.command`. It uses VieNeu-TTS v3 Turbo (Apache-2.0), runs on the Mac, and downloads about 1.4 GB the first time into `voice/`, which git ignores. Add the resulting `viet-ai-voice.json` in the app on each device.
 
 ## Run locally
 
@@ -71,4 +80,5 @@ For voices, make sure a Vietnamese voice is installed:
 
 - Dictionary: Wiktionary (CC BY-SA 4.0, via kaikki.org) and the Free Vietnamese Dictionary Project (Hồ Ngọc Đức and contributors), GPL.
 - Translation models: Helsinki-NLP OPUS-MT (`Xenova/opus-mt-en-vi`, `Xenova/opus-mt-vi-en`), CC-BY 4.0.
+- Optional voice copy: VieNeu-TTS (Apache-2.0).
 - transformers.js (Apache-2.0), Be Vietnam Pro font (OFL).
