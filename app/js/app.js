@@ -9,6 +9,7 @@ import { glossHTML } from './gloss.js';
 import * as P from './place.js';
 import { installVoice } from './voicepage.js';
 import { installExtras, mistakeCount, kwDoneCount, kwTotal } from './extra.js';
+import { installHear, hearItem, hearNext } from './hear.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -27,7 +28,7 @@ for (const u of UNITS) for (const lid of u.lessons) {
 }
 function item(id) {
   if (id.startsWith('c:')) { const c = S.get().custom[id.slice(2)]; return c && !c.del ? { id, kind: 'c', vi: c.vi, en: c.en, s: '' } : null; }
-  return ITEMS.get(id) || null;
+  return ITEMS.get(id) || hearItem(id);
 }
 const viOf = (it) => (set().dialect === 'S' && it.s ? it.s : it.vi);
 const altOf = (it) => (set().dialect === 'S' ? (it.s ? it.vi : '') : it.s);
@@ -142,7 +143,7 @@ route(/^\/home$/, () => {
   const wotd = words[seed % words.length];
   const days = S.lastDays(7);
   const dow = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-  const cur = P.current();
+  const cur = P.current(), hear = hearNext();
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   view.innerHTML = `
     <header class="page-head home-head">
@@ -160,6 +161,7 @@ route(/^\/home$/, () => {
     <section class="actions">
       ${cur ? `<a class="action primary wide" href="#${esc(cur.hash)}"><small>Carry on where you were</small><strong lang="vi">${esc(cur.title)}</strong><span>${esc(cur.kind)}${cur.of ? `, ${cur.n} of ${cur.of}` : ''}</span></a>` : ''}
       ${next ? `<a class="action${cur ? '' : ' primary'}" href="#/lesson/${next}"><small>${done ? 'Next lesson' : 'Start here'}</small><strong>${esc(LESSONS[next].title)}</strong><span lang="vi">${esc(LESSONS[next].vi)}</span></a>` : `<a class="action${cur ? '' : ' primary'}" href="#/practice"><small>Course complete</small><strong>Keep practising</strong></a>`}
+      <a class="action" href="#/practice/hear"><small>Listen and speak</small><strong>${hear.doneToday ? 'Done for today' : hear.mix ? 'Mixed review' : `Day ${hear.n} of ${hear.of}`}</strong><span>${hear.doneToday ? 'Come back tomorrow, or do another' : '10 to 15 minutes'}</span></a>
       <a class="action ${due ? 'due' : ''}" href="#/review"><small>Flashcards</small><strong>${due ? `${due} to review` : 'All caught up'}</strong><span>${Object.keys(st.cards).length} words in your deck</span></a>
       ${mistakeCount() ? `<a class="action due" href="#/practice/mistakes"><small>Mistake review</small><strong>${mistakeCount()} to put right</strong><span>Questions you got wrong</span></a>` : ''}
       <a class="action" href="#/learn/words"><small>Key words</small><strong>${kwDoneCount()} of ${kwTotal()} learned</strong><span>Glue words and how to use them</span></a>
@@ -338,7 +340,7 @@ function runSession(steps, { exit, finish, title }) {
         <p class="big" lang="vi">${score >= 80 ? 'Giỏi lắm!' : score >= 50 ? 'Tốt lắm!' : 'Cố lên!'}</p>
         <p>${total ? `You got <b>${Math.min(correct, total)} of ${total}</b> right first time.` : 'Done.'}</p>
         <p class="xp">+${res.xp ?? correct} XP</p>
-        <div class="row">${res.next ? `<a class="btn primary" href="#/lesson/${res.next}">Next lesson</a>` : res.nextHref ? `<a class="btn primary" href="${res.nextHref}" lang="vi">${esc(res.nextLabel || 'Next')}</a>` : ''}<a class="btn" href="${res.back || exit}">${res.next ? 'Back to lesson' : 'Done'}</a></div>
+        <div class="row">${res.next ? `<a class="btn primary" href="#/lesson/${res.next}">Next lesson</a>` : res.nextHref ? `<a class="btn primary" href="${res.nextHref}"${res.nextEn ? '' : ' lang="vi"'}>${esc(res.nextLabel || 'Next')}</a>` : ''}<a class="btn" href="${res.back || exit}">${res.next ? 'Back to lesson' : 'Done'}</a></div>
       </div>`;
     bar.style.width = '100%';
     onKey = null;
@@ -520,10 +522,11 @@ route(/^\/review\/go(\?ahead)?$/, (ahead) => {
       return;
     }
     const id = ids[i], it = item(id);
-    const dir = Math.random() < 0.55 ? 'vi' : 'en';
+    // phrases from Listen and speak are for understanding by ear: the words stay hidden until the answer
+    const dir = it.heard || Math.random() < 0.55 ? 'vi' : 'en';
     area.innerHTML = `<div class="flash">
-      <div class="face f-front">${dir === 'vi' ? `<p class="big">${viHTML(viOf(it))}</p>${playBtn(viOf(it))}` : `<p class="prompt">${esc(it.en)}</p>`}</div>
-      <div class="face f-back" hidden>${dir === 'vi' ? `<p class="prompt">${esc(it.en)}</p>` : `<p class="big">${viGloss(viOf(it))}</p>${playBtn(viOf(it))}`}${altOf(it) ? `<p class="alt">${set().dialect === 'S' ? 'North' : 'South'}: ${viHTML(altOf(it))}</p>` : ''}</div>
+      <div class="face f-front">${it.heard ? `<div class="listen-big">${playBtn(it.vi, 'Play again')}</div>` : dir === 'vi' ? `<p class="big">${viHTML(viOf(it))}</p>${playBtn(viOf(it))}` : `<p class="prompt">${esc(it.en)}</p>`}</div>
+      <div class="face f-back" hidden>${it.heard ? `<p class="big sent">${viGloss(it.vi)}</p><p class="prompt">${esc(it.en)}</p>` : dir === 'vi' ? `<p class="prompt">${esc(it.en)}</p>` : `<p class="big">${viGloss(viOf(it))}</p>${playBtn(viOf(it))}`}${altOf(it) ? `<p class="alt">${set().dialect === 'S' ? 'North' : 'South'}: ${viHTML(altOf(it))}</p>` : ''}</div>
       </div>
       <div class="flash-actions"><button class="btn primary wide reveal">Show answer</button>
       <div class="grades" hidden>${['Again', 'Hard', 'Good', 'Easy'].map((g, n) => `<button class="grade g${n}" data-g="${n}"><b>${g}</b><small>${S.intervalLabel(id, n)}</small></button>`).join('')}</div></div>`;
@@ -546,6 +549,7 @@ route(/^\/review\/go(\?ahead)?$/, (ahead) => {
 
 // ---------- PRACTICE ----------
 route(/^\/practice$/, () => {
+  const hear = hearNext();
   const n = learnedItems().length;
   const modes = [
     ['tones', 'Tone trainer', 'Hear a syllable, pick its tone. The fastest way to tune your ear.'],
@@ -557,6 +561,7 @@ route(/^\/practice$/, () => {
   ];
   view.innerHTML = `
     <header class="page-head"><h1>Practice</h1></header>
+    <section class="actions one"><a class="action primary wide" href="#/practice/hear"><small>${hear.done} of ${hear.of} days done</small><strong>Listen and speak</strong><span>Understand what people say to you, then answer. 10 to 15 minutes a day.</span></a></section>
     <h2 class="mode-head">Speaking and listening</h2>
     <ul class="mode-list">
       <li><a href="#/practice/talk"><strong>Conversations</strong><span>Role-play real situations: ordering coffee, taking a taxi, bargaining. Say or type your lines.</span></a></li>
@@ -578,8 +583,12 @@ route(/^\/practice$/, () => {
 
 route(/^\/practice\/(tones|listen|speak|build|type|quiz)\/go$/, (mode) => {
   let pool = learnedItems().filter((x) => x.kind !== 'c' || x.vi);
-  if (pool.length < 8) pool = [...ITEMS.values()].filter((x) => ['greet', 'polite', 'num1', 'intro', 'food'].includes(x.lid));
-  const words = pool.filter((x) => x.kind !== 'p'), phrases = pool.filter((x) => x.kind === 'p');
+  const starters = [...ITEMS.values()].filter((x) => ['greet', 'polite', 'num1', 'intro', 'food'].includes(x.lid));
+  if (pool.length < 8) pool = starters;
+  // someone who has only done Listen and speak has phrases but no single words yet
+  let words = pool.filter((x) => x.kind !== 'p');
+  if (words.length < 4) words = starters.filter((x) => x.kind !== 'p');
+  const phrases = pool.filter((x) => x.kind === 'p');
   let steps = [];
   if (mode === 'tones') {
     const syl = [...ITEMS.values()].filter((x) => x.kind === 'w' && !/\s|…/.test(x.vi));
@@ -946,6 +955,7 @@ installExtras({
   route, go, render, runSession, EX, view, $, $$, esc, viHTML, playBtn, starBtn, ICON, shuffle, pick, set, item, viOf,
   learnTabs, solution, setKeys, distractors, ITEMS, startOver, setCleanup: (f) => { cleanup = f; },
 });
+installHear({ route, go, render, runSession, EX, view, $, $$, playBtn, ICON, shuffle, setKeys });
 installVoice({ route, go, render, view, $, $$, ICON, viHTML, viOf, ITEMS, item, wireVi: wireViInput, setCleanup: (f) => { cleanup = f; } });
 
 // ---------- boot ----------
@@ -956,7 +966,7 @@ if ('serviceWorker' in navigator) {
   // and switch to it at a moment that won't interrupt anything (never mid-lesson or mid-download).
   const hadController = !!navigator.serviceWorker.controller;
   let updateReady = false;
-  const calm = () => /^(#\/?(home|learn(\/(words|patterns|sounds))?|lesson\/[^/]+|practice|voice)?)?$/.test(location.hash);
+  const calm = () => /^(#\/?(home|learn(\/(words|patterns|sounds))?|lesson\/[^/]+|practice(\/hear(\/(ai|why))?)?|voice)?)?$/.test(location.hash);
   navigator.serviceWorker.register('sw.js').then((reg) => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});

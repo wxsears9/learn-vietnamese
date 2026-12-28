@@ -24,6 +24,7 @@ git push origin main && git push origin $(git subtree split --prefix app):refs/h
 - **Sounds**: a pronunciation course (tones, a/ă/â, o/ô/ơ, u/ư, ng/nh, t/th/đ, final consonants, Southern sounds) with minimal pairs and listening tests.
 - **Practice**: role-play conversations (café, taxi, market, directions, restaurant, hotel…) that you say or type; shadowing with a speech check; listening stories with questions; who-to-call-what (anh, chị, em, cô, chú…); mistake review (anything you got wrong comes back until you get it right); plus tone trainer, listening, speaking, sentence builder, spelling and mixed quiz. Speech checking needs internet.
 - **Word-by-word meanings**: each word's direct meaning sits under it in sentences (switch off in Settings). Questions leave it out until you've answered.
+- **Listen and speak**: twelve short days (10 to 15 minutes each) of understanding everyday Vietnamese by ear, then answering. Sound first, sound-alike word picks, whole conversations, answers from memory, and a timed round. Includes a ready-made message for a free AI voice app, a few lines to learn by heart, and the research behind it.
 - **Current tab**: goes back to the exact question or line you were on, even after closing the app.
 - **Real voice**: record someone saying the app's phrases and hear them instead of the device voice. Optionally make an AI copy of their voice on a Mac for the other sentences. Recordings stay on your devices. Only record someone who has agreed to it.
 - **Daily goal, XP and streak.**

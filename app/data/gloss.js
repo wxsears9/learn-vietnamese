@@ -614,6 +614,37 @@ làm quà=as presents
 thôi được=oh, all right
 đầu ngõ=end of the lane
 nước nào=which country
+kịp=in time
+nghĩa=meaning
+bí mật=secret
+thương=love
+ôm=hug
+chọn=choose
+nơi=place
+nhắn=text
+nước mắm=fish sauce
+giận=angry
+chọc=tease
+đùa=joke
+quen=know
+chuyện=story
+dài=long
+đứa=kid
+hai đứa=you two
+cưới=marry
+dạo này=lately
+ni=this
+rứa=so
+răng=tooth
+mô=where
+chi=what
+chừ=now
+tới liền=come right away
+mì gói=instant noodles
+trái cây=fruit
+cố gắng=try
+bên=side
+bún bò=bún bò
 `,
   FIXES: {
     'Còn bạn thì sao?': 'thì=as for;sao=how',
