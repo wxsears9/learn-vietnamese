@@ -17,6 +17,10 @@ for (const line of DATA.WORDS.split('\n')) {
 const FIX = new Map(Object.entries(DATA.FIXES).map(([k, v]) => [bare(k), v]));
 function bare(s) { return norm(s.replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')); }
 
+// Who is speaking decides whether anh, em, con… mean "I" or "you". Sections that know register it here, sentence by sentence.
+const HINT = new Map();
+export function hint(text, roles = {}, fix = '') { HINT.set(bare(text.normalize('NFC')), { roles, fix }); }
+
 const TOKEN = /[\p{L}\p{M}\p{N}]+/gu;
 const CALLS = new Set(['em', 'anh', 'chị', 'bác', 'bạn', 'ạ', 'hả']);
 // after có in a "có … không?" question these are what's being asked about, so có isn't "have"
@@ -45,7 +49,14 @@ export function segments(text) {
   }
   questions(text, out);
   inContext(text, out);
-  const fix = FIX.get(bare(text));
+  const h = HINT.get(bare(text));
+  if (h) joinPhrases(text, out, h.fix);
+  if (h) out.forEach((u, i) => {
+    const r = h.roles[u.key];
+    // "I" at the start of a clause, "me" after something else
+    if (r) u.en = r === 'I' && i && !/[^\s]/.test(text.slice(out[i - 1].end, u.start)) ? 'me' : r;
+  });
+  const fix = h ? h.fix : FIX.get(bare(text));
   if (fix) {
     for (const part of fix.split(';')) {
       const [k, v] = part.split('=').map((x) => x.trim());
@@ -55,6 +66,19 @@ export function segments(text) {
     }
   }
   return out;
+}
+/** A registered meaning can cover several words ("không sao=no problem"): make them one unit. */
+function joinPhrases(text, out, fix) {
+  for (const part of fix.split(';')) {
+    const w = part.split('=')[0].split('#')[0].trim(), n = w.split(' ').length;
+    if (n < 2) continue;
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length && j < i + n; j++) {
+      const run = out.slice(i, j + 1);
+      if (run.map((u) => u.key).join(' ') !== w || /[^\s\p{L}\p{M}]/u.test(text.slice(run[0].start, run[run.length - 1].end))) continue;
+      out.splice(i, run.length, { text: text.slice(run[0].start, run[run.length - 1].end), key: w, start: run[0].start, end: run[run.length - 1].end, en: '' });
+      break;
+    }
+  }
 }
 /** không and chưa at the end of a question ask it, rather than say "not". */
 function questions(text, out) {

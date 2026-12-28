@@ -38,17 +38,18 @@ export function hush() { V.stop(); window.speechSynthesis?.cancel?.(); }
 /**
  * Say something: in the recorded person's voice if there's a clip of it, otherwise with the device voice.
  * standard: always the device voice (tone drills and sound tests, where the exact tone is the question).
+ * other: a second speaker, so both sides of a conversation don't sound like one person.
  */
-export async function speak(text, { rate, standard } = {}) {
+export async function speak(text, { rate, standard, other } = {}) {
   hush();
-  const src = standard ? null : V.source(text);
+  const src = standard || other ? null : V.source(text);
   if (src) {
     if (TEST_MUTE) window.__mutedSounds.push(`${src}:${text}`);
     if (await V.play(text, src, { slow: rate < 0.7 })) return true;
   }
-  return deviceVoice(text, rate);
+  return deviceVoice(text, rate, other);
 }
-function deviceVoice(text, rate) {
+function deviceVoice(text, rate, other) {
   if (TEST_MUTE) {
     // pretend to speak for about as long as the voice would, then report it finished
     window.__mutedSounds.push(text);
@@ -61,6 +62,10 @@ function deviceVoice(text, rate) {
   const pref = get().settings.voice;
   const v = voices.find((x) => x.voiceURI === pref) || voices.find((x) => x.localService) || voices[0];
   if (v) u.voice = v;
+  if (other) {
+    const second = voices.find((x) => x !== v && x.localService);
+    if (second) u.voice = second; else u.pitch = 0.7;
+  }
   u.rate = rate ?? get().settings.rate;
   return new Promise((res) => {
     u.onend = () => res(true);

@@ -60,6 +60,11 @@ export function label(hash) {
   else if (a === 'practice') {
     kind = 'Practice';
     if (b === 'talk') { t = c ? find(window.DIALOGUES, c, (x) => x.title) : 'Conversations'; kind = 'Conversation'; }
+    else if (b === 'hear') {
+      // the name stays plain here: it's on show in the menu
+      const n = (window.HEAR?.days || []).findIndex((x) => x.id === c) + 1;
+      t = 'Listen and speak'; kind = n ? `Day ${n}` : c === 'mix' ? 'Mixed review' : 'Practice';
+    }
     else if (b === 'stories') { t = c ? find(window.STORIES, c, (x) => x.en) : 'Listening stories'; kind = 'Story'; }
     else t = { shadow: 'Shadowing', pronouns: 'Who to call what', mistakes: 'Mistake review', tones: 'Tone trainer', listen: 'Listening', speak: 'Speaking', build: 'Sentence builder', type: 'Spelling', quiz: 'Mixed quiz' }[b] || 'Practice';
   }

@@ -604,3 +604,46 @@ mark { background: color-mix(in srgb, var(--ochre) 30%, transparent); color: inh
 .ai-steps .row { margin-top: 10px; }
 /* stories: with English switched off, the word meanings go too */
 .story.hide-en .ge { visibility: hidden; }
+
+/* ---------- listen and speak ---------- */
+.actions.one { grid-template-columns: 1fr; margin-top: 14px; }
+.hear-count { margin: 14px 0 0; color: var(--muted); }
+.hear-count b { color: var(--ink); }
+.hear-days .day-n { flex: none; width: 28px; font-size: 20px; font-weight: 800; color: var(--jade); }
+.hear-pair { margin-top: 24px; }
+.pair-pick { margin-top: 16px; }
+.pair-pick [aria-pressed='true'] { border-color: var(--jade); background: var(--jade-soft); }
+.hear-tools { justify-content: center; margin: 16px 0; }
+.hear-text { text-align: center; }
+.hear-text .gloss { justify-content: center; }
+.hear-list .ans { margin-top: 10px; padding-left: 12px; border-left: 3px solid var(--jade); font-size: 18px; }
+.hear-list .ans + .en { padding-left: 15px; }
+.hear-list li { align-items: flex-start; }
+.chat + .intro-card { margin-top: 18px; }
+.hear-gap { text-align: center; margin-bottom: 20px; }
+.hear-gap .blank { display: inline-block; width: 2.6em; margin: 0 .12em; border-bottom: 3px solid var(--ochre); }
+.choices.three { grid-template-columns: repeat(3, 1fr); }
+.choices.three .choice { justify-content: center; font-size: 21px; padding: 14px 8px; }
+.hear-sol { display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; font-size: 21px; }
+.hear-check { justify-content: center; }
+.hear-check .btn { flex: 1 1 0; }
+.hear-check .btn.primary:last-child { margin-left: 0; }
+.scene-play { display: flex; align-items: center; gap: 14px; margin: 4px 0 20px; }
+.scene-play p { margin: 0; }
+.race { min-height: 150px; display: flex; flex-direction: column; justify-content: center; }
+.race-bar { height: 16px; margin: 8px 0 22px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.race-bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--ochre); }
+.steps { padding-left: 22px; margin: 0 0 14px; }
+.steps li { margin: 5px 0; }
+.ai-text { width: 100%; padding: 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); font-size: 15px; line-height: 1.45; resize: vertical; margin-bottom: 12px; }
+.ai-links { margin: 12px 0 16px; }
+.why { list-style: none; padding: 0; margin: 18px 0 0; border-top: 1px solid var(--line); }
+.why li { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.why h3 { font-size: 18px; margin-bottom: 6px; }
+.why p { margin: 0 0 4px; }
+.speech-pick input { flex: none; width: 24px; height: 24px; accent-color: var(--jade); }
+.speech-go { margin-top: 22px; }
+.speech-lines { padding-left: 26px; }
+.speech-lines li { margin-bottom: 18px; }
+.speech-lines .prompt { margin-bottom: 6px; font-size: 21px; }
+.speech-lines li > div { font-size: 21px; display: flex; align-items: center; gap: 12px; }
