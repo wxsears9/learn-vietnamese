@@ -12,6 +12,7 @@ const ITEMS = new Map(); // 'h:hello:0' -> phrase, in the form the rest of the a
 const SCENES = new Map(); // day id -> { set, lines: [{ who, vi, en }], q }
 const SPEECH = new Map(); // line id -> { vi, en }
 const MAX_BACK = 6; // phrases from earlier days at the start of a session
+const HALF = 12; // days after this one are longer, and spoken quicker
 const MIX_AT = 12; // this many waiting: spend the day on them instead of adding more
 let C = null, built = '';
 
@@ -47,7 +48,7 @@ function build() {
         gap: l.gap, note: l.note || '', std: l.std ? fill(l.std, d.who) : '',
       });
     });
-    SCENES.set(d.id, { ...d.scene, lines: d.scene.lines.map(([who, v, e, g]) => ({ who, vi: line(d.who, who, v, g), en: e })) });
+    SCENES.set(d.id, { ...d.scene, rate: dayN(d.id) > HALF ? 1 : undefined, lines: d.scene.lines.map(([who, v, e, g]) => ({ who, vi: line(d.who, who, v, g), en: e })) });
   }
   for (const [, list] of H.speech) for (const l of list) SPEECH.set(l.id, { vi: line('h', 'y', l.v, l.g), en: l.e });
 }
@@ -65,6 +66,8 @@ export function hearPhrases() {
 const key = (id) => 'hear:' + id;
 const prog = (id) => S.progress(key(id));
 const dayN = (id) => DAYS.findIndex((d) => d.id === id) + 1;
+/** How fast to speak: natural for the first half, a little quicker after it. */
+const pace = (id) => (dayN(id) > HALF ? 1.15 : 1);
 const dayItems = (id) => DAYS.find((d) => d.id === id).lines.map((_, i) => hearItem(`h:${id}:${i}`));
 const due = () => S.dueCards().filter((id) => ITEMS.has(id));
 const known = () => [...ITEMS.keys()].filter((id) => S.get().cards[id]?.reps > 0).length;
@@ -92,13 +95,13 @@ const whoSays = (who) => ({ h: 'She says', m: 'Her family says', f: 'A friend sa
 const NAMES = { h: 'Her', m: 'Her family', f: 'Friend', y: 'You' };
 
 /** Play a scene aloud. onLine(i) runs before each line and with -1 at the end. Stops when `el` leaves the page. */
-async function playScene(lines, el, onLine) {
+async function playScene(lines, el, onLine, rate) {
   const run = (el._run = (el._run || 0) + 1);
   const live = () => el.isConnected && el._run === run;
   for (let i = 0; i < lines.length; i++) {
     if (!live()) return;
     onLine(i);
-    await say(lines[i].vi, { other: lines[i].who === 'y' });
+    await say(lines[i].vi, { other: lines[i].who === 'y', rate });
     if (live()) await wait(350);
   }
   if (live()) onLine(-1);
@@ -137,7 +140,7 @@ function exercises() {
       <div class="listen-big">${playBtn(it.vi, 'Play again')}</div>
       <div class="choices">${shuffle(opts).map((o, i) => `<button class="choice" data-id="${o.id}"><kbd>${i + 1}</kbd>${esc(o.en)}</button>`).join('')}</div>
       <div class="row hear-tools">${slowBtn(it.vi)}</div>`;
-    speak(it.vi, { rate: 1 });
+    speak(it.vi, { rate: pace(it.lid.slice(2)) });
     pickOne(box, (b) => b.dataset.id === it.id, (ok) => {
       if (s.grade && !s.retry) S.gradeCard(it.id, ok ? 2 : 0);
       answer(ok, `${viG(it.vi)} <span class="sol-en">${esc(it.en)}</span> ${playBtn(it.vi)}`);
@@ -190,7 +193,7 @@ function exercises() {
       <p class="prompt-label">Answer out loud</p><p class="prompt">${esc(it.ren)}</p>
       <div class="mic-area">${canListen() ? `<button class="mic">${ICON.mic}<span>Tap and speak</span></button>` : ''}<p class="heard" aria-live="polite"></p></div>
       <div class="row hear-check"><button class="btn${canListen() ? '' : ' primary wide'} show">I've said it, show me</button></div>`;
-    speak(it.vi, { rate: 1 });
+    speak(it.vi, { rate: pace(it.lid.slice(2)) });
     const heard = $('.heard', box), mic = $('.mic', box), sol = `${viG(it.rvi)} <span class="sol-en">${esc(it.ren)}</span> ${playBtn(it.rvi)}`;
     $('.show', box).onclick = () => {
       if (mic) mic.hidden = true;
@@ -233,7 +236,7 @@ function exercises() {
         const it = list[i];
         el.innerHTML = `<p class="muted">${i + 1} of ${list.length}</p>${s.round === 1 ? `<p class="prompt">${esc(it.ren)}</p>` : '<p class="prompt">Listen and answer</p>'}`;
         bar.style.cssText = 'transition:none;width:100%';
-        await say(it.vi, { rate: 1 });
+        await say(it.vi, { rate: pace(it.lid.slice(2)) });
         if (!live() || over) return;
         bar.getBoundingClientRect(); // start the bar from full
         bar.style.cssText = `transition:width ${s.secs}s linear;width:0`;
@@ -282,7 +285,7 @@ function exercises() {
       playScene(sc.lines, el, (i) => {
         now.textContent = i < 0 ? 'Finished' : `${NAMES[sc.lines[i].who]}, line ${i + 1} of ${sc.lines.length}`;
         if (i < 0) lab.textContent = 'Play it again';
-      });
+      }, sc.rate);
     };
     $('.go', el).onclick = run;
     if (auto) run();
@@ -355,8 +358,8 @@ export function installHear(ctx) {
       <section class="actions one"><a class="action primary wide" href="#/practice/hear/${n.id}/go"><small>${n.doneToday ? 'Done for today. If you want more:' : n.mix ? 'Today' : `Today, day ${n.n} of ${n.of}`}</small><strong>${esc(n.title)}</strong>
       <span>${n.mix ? back ? `${Math.min(back, MIX_AT)} phrases to bring back, and one conversation` : 'Phrases you\'ve met, and one conversation' : back ? `6 new phrases, and ${Math.min(back, MAX_BACK)} from earlier days` : '6 new phrases and one conversation'}</span></a></section>
       <p class="hear-count"><b>${known()}</b> of ${ITEMS.size} phrases recognised by ear on a later day</p>
-      <h2 class="mode-head">The twelve days</h2>
-      <ol class="pat-list hear-days">${DAYS.map((d, i) => `<li><a href="#/practice/hear/${d.id}"><b class="day-n">${i + 1}</b><div><strong>${esc(d.title)}</strong><span class="muted">${H.who[d.who]}, <span lang="vi">${esc(d.vi)}</span></span></div>${prog(d.id) ? `<span class="kw-done" title="Done">${ICON.check}</span>` : ''}</a></li>`).join('')}</ol>
+      ${[['The first twelve days', 0, HALF], ['The next twelve: longer and quicker', HALF, DAYS.length]].map(([name, from, to]) => `<h2 class="mode-head">${name}</h2>
+      <ol class="pat-list hear-days">${DAYS.slice(from, to).map((d, i) => `<li><a href="#/practice/hear/${d.id}"><b class="day-n">${from + i + 1}</b><div><strong>${esc(d.title)}</strong><span class="muted">${H.who[d.who]}, <span lang="vi">${esc(d.vi)}</span></span></div>${prog(d.id) ? `<span class="kw-done" title="Done">${ICON.check}</span>` : ''}</a></li>`).join('')}</ol>`).join('')}
       <h2 class="mode-head">When you're ready</h2>
       <ul class="mode-list">
         <li><a href="#/practice/hear/ai"><strong>Talk with an AI app</strong><span>Copy a ready-made message, paste it into a free voice app, and have the conversation for real.</span></a></li>
@@ -449,23 +452,23 @@ export function installHear(ctx) {
 }
 
 function aiText(d) {
-  const p = pair(), its = dayItems(d.id);
+  const p = pair(), its = dayItems(d.id), later = dayN(d.id) > HALF;
   const part = {
     h: `my partner, who is Vietnamese. Call me "${p.them[0]}" and call yourself "${p.them[1]}".`,
     m: 'an older relative of my Vietnamese partner. Call me "con" and call yourself "bác".',
     f: 'a friendly Vietnamese person my age. Call me "bạn" and call yourself "mình".',
   }[d.who];
-  return `Let's have a spoken conversation in Vietnamese. I'm a beginner and only know a few words.
+  return `Let's have a spoken conversation in Vietnamese. ${later ? 'I\'m still a beginner, but I know a couple of hundred everyday words and phrases.' : 'I\'m a beginner and only know a few words.'}
 
 Your part: ${part}
 Topic: ${d.title}.
 
 How to talk with me:
-- Speak only Vietnamese, in short everyday sentences of about six words.
+- Speak only Vietnamese, in ${later ? 'everyday sentences of up to about ten words, at a natural speed' : 'short everyday sentences of about six words'}.
 - Say one thing at a time, then stop and wait for me.
 - Stay close to these lines, changing them a little as we go:
 ${its.map((x) => `  ${x.vi} (${x.en})`).join('\n')}
-${d.id === 'centre' ? '- These use everyday words from Huế and Đà Nẵng. Please keep using them.\n' : ''}- If I say "Nói lại được không?", say it again, more slowly.
+${d.id.startsWith('centre') ? '- These use everyday words from Huế and Đà Nẵng. Please keep using them.\n' : ''}- If I say "Nói lại được không?", say it again, more slowly.
 - If I get something wrong, don't correct it straight away. Ask me to try once more, and only then tell me the right sentence.
 - After about eight turns, stop and tell me in English what I understood well and three things to practise, with the correct Vietnamese.
 

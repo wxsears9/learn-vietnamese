@@ -492,7 +492,7 @@ route(/^\/review$/, () => {
 function relTime(ts) {
   const m = Math.round((ts - Date.now()) / 60000);
   if (m < 60) return `in ${m} min`;
-  if (m < 1440) return `in ${Math.round(m / 60)} h`;
+  if (m < 1440) return `in ${Math.round(m / 60)}\u00a0h`;
   return `in ${Math.round(m / 1440)} days`;
 }
 
@@ -734,6 +734,13 @@ async function openSaved(pane, it) {
   err.hidden = false;
 }
 
+// Vietnamese letters in a good share of the words, and no plain English word: "Where is Đà Nẵng?" is still English.
+const ENGLISH = new Set('i i\'m is are am was the and you your my we he she they it this that with for of what where how when why who love want like go have not don\'t please at from'.split(' '));
+function looksVietnamese(text) {
+  const words = text.toLowerCase().replace(/[’]/g, "'").split(/[^\p{L}\p{M}']+/u).filter(Boolean);
+  return words.filter(hasViMarks).length >= words.length * 0.3 && words.some(hasViMarks) && !words.some((w) => ENGLISH.has(w));
+}
+
 function trPane(pane) {
   const label = (d) => (d === 'en-vi' ? ['English', 'Vietnamese'] : ['Vietnamese', 'English']);
   pane.innerHTML = `
@@ -772,6 +779,8 @@ function trPane(pane) {
     e.preventDefault();
     const text = inp.value.trim();
     if (!text) return;
+    // Vietnamese typed while it's set to English to Vietnamese would come straight back, so turn it round.
+    if (dictState.tdir === 'en-vi' && looksVietnamese(text)) { dictState.tdir = 'vi-en'; setDir(); }
     const btn = $('.tr-form button', pane);
     btn.disabled = true;
     out.innerHTML = `<p class="muted">Translating…</p>`;

@@ -76,7 +76,9 @@ export async function search(q, mode = 'auto', limit = 40) {
 /** Short one-line gloss for result lists. */
 export function gloss(e) {
   const defs = (e.body || '').split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
-  if (defs.length) return defs.slice(0, 3).join('; ');
+  // two sources often give the same meaning, so each one is shown once
+  const seen = new Set(), once = (m) => { const k = m.trim().toLowerCase(); return !seen.has(k) && seen.add(k); };
+  if (defs.length) return defs.slice(0, 3).join('; ').split('; ').filter(once).join('; ');
   return e.also || '';
 }
 
