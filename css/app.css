@@ -301,6 +301,18 @@ body.in-session main { padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
   display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap;
   background: var(--surface); border-top: 2px solid var(--line);
 }
+/* phones: the coloured answer bar always sits at the bottom of the screen, however short the question is */
+@media (max-width: 899px) {
+  body.in-session main:has(> .session > .feedback:is(.good, .bad, .warn):not([hidden])) { display: flex; flex-direction: column; padding-bottom: 0; }
+  main > .session:has(> .feedback:is(.good, .bad, .warn):not([hidden])) { flex: 1; width: 100%; display: flex; flex-direction: column; }
+  main > .session > .feedback:is(.good, .bad, .warn) { margin-top: auto; }
+  main > .session > .feedback { z-index: 2; }
+  body.in-session main > .session > .feedback.neutral { background: var(--paper); } /* long pages scroll under Continue */
+  main > .session:has(> .feedback:is(.good, .bad, .warn):not([hidden])) > .ex { margin-bottom: 24px; }
+  /* iPhone Safari colours the area behind its address bar from whatever is fixed at the bottom, and keeps the
+     answer bar's green or red after it has gone. A thin strip in the page colour gives it something to go back to. */
+  body.in-session::after { content: ''; position: fixed; inset: auto 0 0 0; height: 6px; z-index: 1; background: var(--paper); pointer-events: none; }
+}
 @media (min-width: 900px) { .feedback { margin: 24px 0 0; border-radius: var(--radius-l); border: 2px solid var(--line); } }
 .feedback.good { background: var(--good-soft); border-color: var(--good); }
 .feedback.bad { background: var(--bad-soft); border-color: var(--bad); }

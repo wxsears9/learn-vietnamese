@@ -22,6 +22,8 @@ const HINT = new Map();
 export function hint(text, roles = {}, fix = '') { HINT.set(bare(text.normalize('NFC')), { roles, fix }); }
 
 const TOKEN = /[\p{L}\p{M}\p{N}]+/gu;
+// after these a new clause starts, so the speaker is "I" and not "me": "rồi anh…", "hôm nay em…"
+const OPENERS = new Set('rồi|vậy|mà|thì|là|chắc|mai|hôm nay|bữa nay|bữa ni|hồi sáng|lát nữa|lúc đó|cuối cùng|bây giờ|chừ|tối mai'.split('|'));
 const CALLS = new Set(['em', 'anh', 'chị', 'bác', 'bạn', 'ạ', 'hả']);
 // after có in a "có … không?" question these are what's being asked about, so có isn't "have"
 const ASKED = new Set('khỏe nói đói biết thích muốn xa vui mệt khát khó bao mang đến ăn cay rảnh bán'.split(' '));
@@ -54,7 +56,7 @@ export function segments(text) {
   if (h) out.forEach((u, i) => {
     const r = h.roles[u.key];
     // "I" at the start of a clause, "me" after something else
-    if (r) u.en = r === 'I' && i && !/[^\s]/.test(text.slice(out[i - 1].end, u.start)) ? 'me' : r;
+    if (r) u.en = r === 'I' && i && !OPENERS.has(out[i - 1].key) && !/[^\s]/.test(text.slice(out[i - 1].end, u.start)) ? 'me' : r;
   });
   const fix = h ? h.fix : FIX.get(bare(text));
   if (fix) {
