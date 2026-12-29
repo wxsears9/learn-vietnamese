@@ -1,15 +1,16 @@
 // Offline support. Bump VERSION whenever app files change so phones pick up the update.
-const VERSION = 'v30';
+const VERSION = 'v31';
 const SHELL = `htv-shell-${VERSION}`;
 const DICT = 'htv-dict-v2'; // keep in step with DICT_CACHE in js/dict.js
 const VENDOR = 'htv-vendor-v1';
 
 const SHELL_FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/fonts.css',
-  'js/app.js', 'js/extra.js', 'js/hear.js', 'js/typing.js', 'js/gloss.js', 'js/place.js', 'js/voice.js', 'js/voicepage.js', 'js/store.js', 'js/viet.js', 'js/speech.js', 'js/dict.js', 'js/translate.js', 'js/sync.js', 'js/mt-worker.js',
-  'data/lessons.js', 'data/keywords.js', 'data/patterns.js', 'data/pronouns.js', 'data/sounds.js', 'data/stories.js', 'data/dialogues.js', 'data/hear.js', 'data/gloss.js',
+  'js/app.js', 'js/extra.js', 'js/hear.js', 'js/write.js', 'js/typing.js', 'js/gloss.js', 'js/place.js', 'js/voice.js', 'js/voicepage.js', 'js/store.js', 'js/viet.js', 'js/speech.js', 'js/dict.js', 'js/translate.js', 'js/sync.js', 'js/mt-worker.js',
+  'data/lessons.js', 'data/keywords.js', 'data/patterns.js', 'data/pronouns.js', 'data/sounds.js', 'data/stories.js', 'data/dialogues.js', 'data/hear.js', 'data/write.js', 'data/gloss.js',
   'dict/manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+  'fonts/hand-latin.woff2', 'fonts/hand-latin-ext.woff2', 'fonts/hand-vietnamese.woff2', 'fonts/joined.woff2',
   'fonts/bvp-400-latin.woff2', 'fonts/bvp-400-latin-ext.woff2', 'fonts/bvp-400-vietnamese.woff2',
   'fonts/bvp-500-latin.woff2', 'fonts/bvp-500-latin-ext.woff2', 'fonts/bvp-500-vietnamese.woff2',
   'fonts/bvp-700-latin.woff2', 'fonts/bvp-700-latin-ext.woff2', 'fonts/bvp-700-vietnamese.woff2',

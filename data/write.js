@@ -1,0 +1,66 @@
+// Handwriting: what to write with pen and paper. The code is in js/write.js.
+window.WRITE = {
+  // The seven letters English doesn't have, the five tone marks, then letters that carry two marks at once.
+  // [word, English, what to look at]
+  letters: [
+    ['ăn', 'to eat', '<b>ă</b> is an a with a small cup on top, open side up.'],
+    ['lâu', 'a long time', '<b>â</b> is an a with a hat.'],
+    ['tên', 'name', '<b>ê</b> is an e with a hat.'],
+    ['ôm', 'to hug', '<b>ô</b> is an o with a hat.'],
+    ['chơi', 'to play, to hang out', '<b>ơ</b> is an o with a small hook at its top right.'],
+    ['mưa', 'rain', '<b>ư</b> is a u with the same small hook.'],
+    ['đi', 'to go', '<b>đ</b> is a d with a short bar across the stem. Without the bar it\'s a different letter.'],
+    ['nói', 'to speak, to say', 'The <b>sắc</b> mark leans up to the right, like the voice going up.'],
+    ['nhà', 'house, home', 'The <b>huyền</b> mark leans the other way, like the voice going down.'],
+    ['hỏi', 'to ask', 'The <b>hỏi</b> mark is a tiny question mark with no dot.'],
+    ['cũng', 'also, too', 'The <b>ngã</b> mark is a small wave.'],
+    ['mẹ', 'mum', 'The <b>nặng</b> mark is a dot underneath the vowel.'],
+    ['mệt', 'tired', 'Two marks on one letter: a hat above and a dot below.'],
+    ['nấu', 'to cook', 'The hat goes on first, then the rising mark above it.'],
+    ['nhớ', 'to miss, to remember', 'The hook sits at the side and the rising mark goes on top.'],
+    ['dễ', 'easy', 'A hat, with the small wave above it.'],
+    ['người', 'person, people', 'Hooks on both <b>ư</b> and <b>ơ</b>, but only <b>ơ</b> gets the falling mark.'],
+    ['được', 'can; OK', 'Four marks: the bar on <b>đ</b>, two hooks, and a dot under <b>ơ</b>.'],
+  ],
+  // Five key words for each day of Listen and speak. Every one is heard or said in that day's phrases.
+  days: {
+    hello: [['mệt', 'tired'], ['ăn cơm', 'to have a meal'], ['hôm nay', 'today'], ['ngủ ngon', 'to sleep well'], ['về nhà', 'to go home']],
+    rescue: [['hiểu', 'to understand'], ['nói chậm', 'to speak slowly'], ['nói lại', 'to say again'], ['nghĩa là gì', 'what does it mean'], ['tiếng Việt', 'Vietnamese (language)']],
+    sweet: [['nhớ', 'to miss, to remember'], ['thương', 'to love, to care for'], ['ôm', 'to hug'], ['dễ thương', 'cute, lovely'], ['yêu', 'to love (a partner)']],
+    food: [['đói', 'hungry'], ['muốn', 'to want'], ['ngon', 'tasty'], ['cay', 'spicy'], ['nấu', 'to cook']],
+    'family-hello': [['cảm ơn', 'thank you'], ['tên', 'name'], ['nước', 'water; country'], ['ngồi', 'to sit'], ['uống trà', 'to drink tea']],
+    plans: [['cuối tuần', 'weekend'], ['rảnh', 'free, not busy'], ['đi chơi', 'to go out for fun'], ['mấy giờ', 'what time'], ['đợi', 'to wait']],
+    'family-meal': [['nhiều', 'a lot, many'], ['nước mắm', 'fish sauce'], ['món này', 'this dish'], ['no rồi', 'full, had enough'], ['giúp', 'to help']],
+    mood: [['buồn', 'sad'], ['nghỉ', 'to rest'], ['không sao', 'it\'s fine'], ['xin lỗi', 'sorry'], ['giận', 'cross, angry']],
+    'friends-meet': [['vui', 'happy, fun'], ['gặp', 'to meet'], ['người yêu', 'boyfriend or girlfriend'], ['hai tuần', 'two weeks'], ['một chút', 'a little']],
+    'family-questions': [['tuổi', 'years old, age'], ['ba mẹ', 'parents'], ['khỏe', 'well, healthy'], ['thích', 'to like'], ['cưới', 'to get married']],
+    'friends-out': [['cà phê', 'coffee'], ['bận', 'busy'], ['nghe nhạc', 'to listen to music'], ['trả', 'to pay'], ['cẩn thận', 'careful']],
+    centre: [['mô', 'where (Centre)'], ['răng rứa', 'what\'s wrong (Centre)'], ['chi', 'what (Centre)'], ['chừ', 'now (Centre)'], ['không biết', 'don\'t know']],
+    phone: [['nghe rõ', 'to hear clearly'], ['gọi lại', 'to call back'], ['im lặng', 'silent, quiet'], ['hết pin', 'out of battery'], ['mạng yếu', 'weak connection']],
+    tease: [['ghét', 'to hate, can\'t stand'], ['quên', 'to forget'], ['cười', 'to smile, to laugh'], ['khoe', 'to show off'], ['tin', 'to believe']],
+    'her-day': [['dậy trễ', 'to get up late'], ['trời mưa', 'it\'s raining'], ['khó chịu', 'in a bad mood'], ['kể lại', 'to tell again'], ['giỏi', 'good at it, clever']],
+    'family-call': [['lâu quá', 'such a long time'], ['lạnh', 'cold'], ['yên tâm', 'to rest easy, not worry'], ['tháng sau', 'next month'], ['sức khỏe', 'health']],
+    replan: [['đột xuất', 'unexpected'], ['xem phim', 'to watch a film'], ['đi dạo', 'to go for a walk'], ['hẹn', 'to arrange to meet'], ['đặt bàn', 'to book a table']],
+    'friends-joke': [['bí mật', 'secret'], ['tất nhiên', 'of course'], ['sợ', 'scared'], ['giỡn', 'to joke around'], ['nói thiệt', 'to tell the truth']],
+    'your-day': [['đi lạc', 'to get lost'], ['điện thoại', 'phone'], ['tìm được', 'to manage to find'], ['lần sau', 'next time'], ['đừng lo', 'don\'t worry']],
+    'family-help': [['rau', 'vegetables'], ['nếm thử', 'to have a taste'], ['chén', 'bowl'], ['nóng', 'hot'], ['khách', 'guest']],
+    care: [['bị cảm', 'to have a cold'], ['uống thuốc', 'to take medicine'], ['đau đầu', 'to have a headache'], ['áo khoác', 'jacket'], ['thức khuya', 'to stay up late']],
+    'centre-2': [['bữa ni', 'today (Centre)'], ['cái nớ', 'that one (Centre)'], ['ưng', 'to like, to want'], ['bên tê', 'over there (Centre)'], ['mạ', 'mum (Centre)']],
+    'tet-ready': [['Tết', 'Lunar New Year'], ['chợ hoa', 'flower market'], ['gói bánh', 'to wrap Tết cakes'], ['dọn nhà', 'to clean the house'], ['mua vé', 'to buy tickets']],
+    tet: [['năm mới', 'new year'], ['chúc mừng', 'congratulations; happy …'], ['lì xì', 'lucky money'], ['may mắn', 'lucky'], ['vạn sự như ý', 'may all go as you wish']],
+  },
+  // Key words that share an entry in data/keywords.js and whose English doesn't split neatly
+  english: {
+    'vâng': 'yes (polite)', 'dạ': 'yes (very polite)', 'ừ': 'yes (casual)',
+    'cái': 'goes before things', 'con': 'goes before animals', 'các': 'makes it plural', 'những': 'makes it plural (some)',
+  },
+  // [what was found, how the app uses it, how sure it is, link]
+  why: [
+    ['Don\'t copy a word while you\'re still meeting it', 'Handwriting comes at the end of a day, once you\'ve heard the words, know what they mean and have said them.', 'Two experiments with English speakers learning Spanish. They remembered fewer of the words they copied while first seeing them than of the words they only looked at.', 'https://journals.sagepub.com/doi/10.1191/0267658306sr276oa'],
+    ['Writing from memory beats copying for remembering the word', 'You copy each word once. After that you get only the English, or only the sound, and write it before you\'re shown it.', 'Four experiments with adults. Copying was just as good for spelling, but people who tested themselves could bring back far more of the words.', 'https://rickardlab.ucsd.edu/pdf/PRR-2015.pdf'],
+    ['Writing teaches new letters faster than typing or looking', 'Vietnamese has seven letters and five tone marks that English doesn\'t, so those are the first set. Say each word as you write it.', '42 adults learned Arabic letters. The ones who wrote by hand learned faster, and did better on tasks they hadn\'t practised. Arabic, not Vietnamese.', 'https://pubmed.ncbi.nlm.nih.gov/34184564/'],
+    ['Paper is a good choice, but not a proven winner', 'Everything here is made for pen and paper.', 'Japanese adults learned Indonesian words. Their brain response was stronger after handwriting than typing, but they remembered the same number of words either way. A pen company paid for part of it.', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8222525/'],
+    ['A gap makes the next try count for more', 'A word you got right comes back in a few days, then later each time. One you missed comes back the next day.', 'Well supported across many kinds of learning, though not tested here on Vietnamese handwriting.', ''],
+    ['Vietnamese schools add the marks last', 'Write all the plain letters of a word first, then hats, hooks and bars, then the tone mark. Checking the marks is a step of its own here, because that\'s where English speakers slip.', 'How it\'s taught in Vietnamese primary schools, not an experiment.', 'https://chudep.com.vn/cach-viet-lien-mach-trong-tieng-viet.html'],
+  ],
+};

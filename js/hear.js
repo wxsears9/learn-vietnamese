@@ -6,14 +6,22 @@ import { toneHTML, esc, wordRecall, diffVi } from './viet.js';
 import { speak, canListen, listen, hush } from './speech.js';
 import { source } from './voice.js';
 import { glossHTML, hint } from './gloss.js';
+import { penBlock, penWhat } from './write.js';
 
 const H = window.HEAR, DAYS = H.days;
 const ITEMS = new Map(); // 'h:hello:0' -> phrase, in the form the rest of the app uses
 const SCENES = new Map(); // day id -> { set, lines: [{ who, vi, en }], q }
 const SPEECH = new Map(); // line id -> { vi, en }
-const MAX_BACK = 6; // phrases from earlier days at the start of a session
 const HALF = 12; // days after this one are longer, and spoken quicker
 const MIX_AT = 12; // this many waiting: spend the day on them instead of adding more
+// How long a session lasts. Minutes chosen -> minutes of listening and speaking; the rest is handwriting (js/write.js).
+const LENGTHS = { 10: 10, 15: 15, 20: 15, 25: 17, 30: 18.5 };
+const ABOUT = {
+  10: 'The day\'s phrases and its conversation, without the speed rounds.',
+  15: 'The full day, with speed rounds and more from earlier days.',
+  20: 'The full day, then', 25: 'A bit more listening, then', 30: 'The most listening, then',
+};
+export const mins = () => (LENGTHS[S.get().settings.mins] ? +S.get().settings.mins : 15);
 let C = null, built = '';
 
 // ---------- filling in anh / em / chị ----------
@@ -79,7 +87,7 @@ export function hearNext() {
   const doneToday = [...DAYS.map((d) => d.id), 'mix'].some((id) => isToday(prog(id)?.upd));
   return {
     id: mix ? 'mix' : next.id, title: mix ? 'Mixed review' : next.title, n: next ? dayN(next.id) : DAYS.length, of: DAYS.length,
-    mix, doneToday, done: DAYS.filter((d) => prog(d.id)).length,
+    mix, doneToday, done: DAYS.filter((d) => prog(d.id)).length, mins: mins(),
   };
 }
 
@@ -136,11 +144,11 @@ function exercises() {
     const far = shuffle([...ITEMS.values()].filter((x) => x.lid !== it.lid && !clash(x.en, it.en)));
     const opts = [it];
     for (const x of [...shuffle(near), ...far]) if (opts.length < 4 && !opts.some((o) => clash(o.en, x.en))) opts.push(x);
-    box.innerHTML = `<p class="prompt-label">${s.grade ? 'From an earlier day. ' : ''}What does it mean?</p>
+    box.innerHTML = `<p class="prompt-label">${s.grade ? 'From an earlier day. ' : s.quick ? 'Quicker this time. ' : ''}What does it mean?</p>
       <div class="listen-big">${playBtn(it.vi, 'Play again')}</div>
       <div class="choices">${shuffle(opts).map((o, i) => `<button class="choice" data-id="${o.id}"><kbd>${i + 1}</kbd>${esc(o.en)}</button>`).join('')}</div>
       <div class="row hear-tools">${slowBtn(it.vi)}</div>`;
-    speak(it.vi, { rate: pace(it.lid.slice(2)) });
+    speak(it.vi, { rate: pace(it.lid.slice(2)) * (s.quick ? 1.2 : 1) });
     pickOne(box, (b) => b.dataset.id === it.id, (ok) => {
       if (s.grade && !s.retry) S.gradeCard(it.id, ok ? 2 : 0);
       answer(ok, `${viG(it.vi)} <span class="sol-en">${esc(it.en)}</span> ${playBtn(it.vi)}`);
@@ -258,7 +266,7 @@ function exercises() {
   // A whole conversation by ear.
   EX['h-scene'] = (s, box, answer) => {
     const sc = SCENES.get(s.day);
-    box.innerHTML = `<p class="prompt-label">Listen to the whole conversation</p><p class="prompt">${esc(sc.set)}</p>
+    box.innerHTML = `<p class="prompt-label">${s.old ? 'A conversation from an earlier day' : s.again ? 'Once more. How much of it comes through now?' : 'Listen to the whole conversation'}</p><p class="prompt">${esc(sc.set)}</p>
       ${scenePlayer(sc)}<p class="hint-line">Don't try to catch every word. Go for what it's about, and play it as often as you like.</p>`;
     wireScene(box, sc, true);
     answer(true, '', { graded: false, neutral: true });
@@ -303,36 +311,79 @@ function exercises() {
 }
 
 // ---------- sessions ----------
-function sceneSteps(id) {
+function sceneSteps(id, old) {
   const q = SCENES.get(id).q;
-  return [{ t: 'h-scene', day: id }, ...q.map((x, n) => ({ t: 'h-q', day: id, n, q: x.q })), { t: 'h-read', day: id }];
+  return [{ t: 'h-scene', day: id, old }, ...q.map((x, n) => ({ t: 'h-q', day: id, n, q: x.q })), { t: 'h-read', day: id }];
 }
 const raceSteps = (ids) => [{ t: 'h-race', ids, secs: 6, round: 1 }, { t: 'h-race', ids, secs: 3.5, round: 2 }];
-function daySteps(id) {
-  const { shuffle } = C, its = dayItems(id), steps = [];
-  shuffle(due().filter((x) => !x.startsWith(`h:${id}:`))).slice(0, MAX_BACK).forEach((x) => steps.push({ t: 'h-catch', it: hearItem(x), grade: true }));
-  for (let i = 0; i < its.length; i += 3) {
-    const grp = its.slice(i, i + 3);
-    grp.forEach((it) => steps.push({ t: 'h-meet', it }));
-    shuffle(grp).forEach((it) => steps.push({ t: 'h-catch', it }));
-    steps.push({ t: 'h-gap', it: shuffle(grp)[0] });
-    grp.forEach((it) => steps.push({ t: 'h-reply', it }));
-    shuffle(grp).forEach((it) => steps.push({ t: 'h-say', it }));
+
+/** Roughly how many seconds a step takes, listening and thinking included. */
+const talk = (t) => 0.8 + t.length * 0.075;
+function secs(s) {
+  if (s.t === 'h-race') return s.ids.map(hearItem).reduce((n, x) => n + talk(x.vi) + s.secs + talk(x.rvi) + 0.8, 8);
+  if (s.t === 'shadow') return 10 + 3 * talk(s.vi);
+  if (s.day) {
+    const lines = SCENES.get(s.day).lines, all = lines.reduce((n, l) => n + talk(l.vi) + 0.4, 0);
+    return s.t === 'h-scene' ? 6 + all * 1.5 : s.t === 'h-read' ? 5 + all * 2 : 10;
   }
-  return [...steps, ...sceneSteps(id), ...raceSteps(shuffle(its).map((x) => x.id))];
+  const said = talk(s.it.vi), ans = talk(s.it.rvi);
+  return { 'h-meet': 8 + 2 * said, 'h-catch': 6 + 2 * said, 'h-gap': 5 + 2 * said, 'h-reply': 9 + said + 4 * ans, 'h-say': 6 + said + 3 * ans }[s.t];
 }
-function mixSteps() {
+const total = (steps) => steps.reduce((n, s) => n + secs(s), 0);
+/** Take extras in order of how much they're worth, as long as they fit in the time. */
+function fillTo(base, extras, minutes) {
+  let left = minutes * 60 - total(base);
+  return extras.filter((e) => { const n = e.length ? total(e) : 0; if (!n || n > left + 20) return false; left -= n; return true; });
+}
+/** Two conversations from other days that have been done, if there are any. */
+function oldScenes(id) {
+  const [a, b] = C.shuffle(DAYS.filter((x) => x.id !== id && prog(x.id))).map((d) => sceneSteps(d.id, true));
+  return [a || [], b || []];
+}
+const chunk = (a, n) => a.reduce((out, x, i) => (i % n ? out[out.length - 1].push(x) : out.push([x]), out), []);
+
+function daySteps(id, m = mins()) {
+  const { shuffle } = C, its = dayItems(id);
+  const back = shuffle(due().filter((x) => !x.startsWith(`h:${id}:`))).slice(0, 12).map((x) => ({ t: 'h-catch', it: hearItem(x), grade: true }));
+  const groups = chunk(its, 3).map((grp) => ({
+    main: [...grp.map((it) => ({ t: 'h-meet', it })), ...shuffle(grp).map((it) => ({ t: 'h-catch', it }))],
+    talk: [...grp.map((it) => ({ t: 'h-reply', it })), ...shuffle(grp).map((it) => ({ t: 'h-say', it }))],
+    gap: shuffle(grp).map((it) => ({ t: 'h-gap', it })),
+  }));
+  const scene = sceneSteps(id), race = raceSteps(shuffle(its).map((x) => x.id));
+  const first = back.slice(0, 4), later = chunk(back.slice(4), 4);
+  const gaps = [groups.map((g) => g.gap[0]), groups.flatMap((g) => g.gap.slice(1))];
+  const old = oldScenes(id), quick = shuffle(its).map((it) => ({ t: 'h-catch', it, quick: true })), again = chunk(shuffle(its).map((it) => ({ t: 'shadow', vi: it.rvi, en: it.ren })), 3);
+  const say2 = chunk(shuffle(its).map((it) => ({ t: 'h-say', it })), 3), last = [{ t: 'h-scene', day: id, again: true }];
+  // in order of how much each is worth; the later ones only come in on short or early days, or in long sessions
+  const extras = m > 10 ? [gaps[0], race, later[0] || [], quick, old[0], gaps[1], again[0], later[1] || [], again[1], last, say2[0], say2[1], old[1]] : [gaps[0], gaps[1], quick];
+  const got = new Set(fillTo([...first, ...groups.flatMap((g) => [...g.main, ...g.talk]), ...scene], extras, LENGTHS[m]));
+  const has = (x) => (got.has(x) ? x : []);
+  const picked = new Set(gaps.flatMap(has));
+  return [
+    ...first, ...later.flatMap(has),
+    ...groups.flatMap((g) => [...g.main, ...g.gap.filter((x) => picked.has(x)), ...g.talk]),
+    ...again.flatMap(has), ...scene, ...has(quick), ...say2.flatMap(has), ...has(race), ...old.flatMap(has), ...has(last),
+    ...penBlock(id, m),
+  ];
+}
+function mixSteps(m = mins()) {
   const { shuffle } = C;
-  const seen = shuffle([...ITEMS.keys()].filter((id) => S.get().cards[id]));
-  const back = [...shuffle(due()), ...seen.filter((id) => !due().includes(id))].slice(0, MIX_AT).map(hearItem);
+  const met = shuffle([...ITEMS.keys()].filter((id) => S.get().cards[id]));
+  const all = [...shuffle(due()), ...met.filter((id) => !due().includes(id))].map(hearItem), back = all.slice(0, MIX_AT);
   if (back.length < 4) return [];
   const steps = back.map((it) => ({ t: 'h-catch', it, grade: true }));
-  shuffle(back).slice(0, 3).forEach((it) => steps.push({ t: 'h-gap', it }));
-  const talk = shuffle(back).slice(0, 5);
-  talk.forEach((it) => steps.push({ t: 'h-say', it }));
-  const day = shuffle(DAYS.filter((d) => prog(d.id)))[0];
-  return [...steps, ...(day ? sceneSteps(day.id) : []), ...raceSteps(talk.map((x) => x.id))];
+  const gaps = shuffle(back).slice(0, 3).map((it) => ({ t: 'h-gap', it }));
+  const speaking = shuffle(back), say = speaking.slice(0, 5).map((it) => ({ t: 'h-say', it }));
+  const day = shuffle(DAYS.filter((d) => prog(d.id)))[0], scene = day ? sceneSteps(day.id) : [], race = raceSteps(speaking.slice(0, 5).map((x) => x.id));
+  const more = all.slice(MIX_AT, MIX_AT + 12).map((it) => ({ t: 'h-catch', it, grade: true })), say2 = speaking.slice(5, 10).map((it) => ({ t: 'h-say', it })), gap2 = shuffle(back).slice(3, 9).map((it) => ({ t: 'h-gap', it })), old = oldScenes(day?.id);
+  const extras = [race, ...(m > 10 ? [more.slice(0, 6), say2, old[0], more.slice(6), ...chunk(speaking.slice(0, 6).map((it) => ({ t: 'shadow', vi: it.rvi, en: it.ren })), 3), old[1], gap2] : [])];
+  const got = new Set(fillTo([...steps, ...gaps, ...say, ...scene], extras, LENGTHS[m]));
+  const has = (x) => (got.has(x) ? x : []);
+  return [...steps, ...extras.slice(1).filter((e) => e[0]?.t === 'h-catch').flatMap(has), ...gaps, ...has(gap2), ...say, ...has(say2), ...scene, ...has(race), ...old.flatMap(has), ...extras.filter((e) => e[0]?.t === 'shadow').flatMap(has), ...penBlock(null, m)];
 }
+/** For the tests: how long a session is reckoned to take, in minutes, not counting handwriting. */
+export const sessionPlan = (id, m) => { const all = id === 'mix' ? mixSteps(m) : daySteps(id, m), ear = all.filter((s) => !s.t.startsWith('w-')); return { all, minutes: total(ear) / 60 }; };
 
 // ---------- pages ----------
 export function installHear(ctx) {
@@ -343,6 +394,23 @@ export function installHear(ctx) {
   const { route, view, $, $$, ICON, go, render, runSession, playBtn } = C;
   const head = (title, sub = '', back = '#/practice/hear') => `<header class="page-head"><a class="back" href="${back}" aria-label="Back">${ICON.back}</a><div><h1>${esc(title)}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div></header>`;
   const pairPicker = () => `<div class="choices pair-pick">${H.pairs.map((p) => `<button class="choice" data-pair="${p.id}"${chosen()?.id === p.id ? ' aria-pressed="true"' : ''}>${esc(p.label)}</button>`).join('')}</div>`;
+  // how long today's session should be, and what that means
+  const lenPicker = (id) => {
+    const go = `/practice/hear/${id}/go`;
+    if (P.session(go)?.n <= 1) P.restart(go); // opened but nothing answered: nothing to lose, so it takes the new length
+    const half = P.session(go), m = mins(), pen = penWhat(m);
+    return `<section class="len"><h2 id="len-h">How long have you got?</h2><div class="seg" role="group" aria-labelledby="len-h">${Object.keys(LENGTHS).map((n) => `<button type="button" data-mins="${n}" aria-pressed="${+n === m}">${n}<span class="sr"> minutes</span></button>`).join('')}</div>
+      <p class="muted">${m} minutes. ${ABOUT[m]}${pen ? ` ${pen} to write by hand. Have a pen and paper ready.` : ''}</p>
+      ${half ? `<p class="hint-line">You're ${half.n} of ${half.of} through this one, so a new length starts next time. <button type="button" class="link-btn len-over">Start this one over</button></p>` : ''}</section>`;
+  };
+  const wireLen = (id) => {
+    $$('[data-mins]', view).forEach((b) => (b.onclick = () => {
+      S.setSetting('mins', +b.dataset.mins); Y.scheduleSync();
+      const y = window.scrollY; render(); window.scrollTo(0, y); $(`[data-mins="${b.dataset.mins}"]`, view)?.focus({ preventScroll: true });
+    }));
+    const over = $('.len-over', view);
+    if (over) over.onclick = () => { P.restart(`/practice/hear/${id}/go`); render(); };
+  };
   const wirePair = () => $$('[data-pair]', view).forEach((b) => (b.onclick = () => { S.setSetting('pair', b.dataset.pair); Y.scheduleSync(); build(); render(); }));
 
   route(/^\/practice\/hear$/, () => {
@@ -354,9 +422,10 @@ export function installHear(ctx) {
       return;
     }
     const n = hearNext(), back = due().length;
-    view.innerHTML = `${head('Listen and speak', 'Understand what people say to you, then answer. 10 to 15 minutes a day.', '#/practice')}
+    view.innerHTML = `${head('Listen and speak', 'Understand what people say to you, then answer.', '#/practice')}
       <section class="actions one"><a class="action primary wide" href="#/practice/hear/${n.id}/go"><small>${n.doneToday ? 'Done for today. If you want more:' : n.mix ? 'Today' : `Today, day ${n.n} of ${n.of}`}</small><strong>${esc(n.title)}</strong>
-      <span>${n.mix ? back ? `${Math.min(back, MIX_AT)} phrases to bring back, and one conversation` : 'Phrases you\'ve met, and one conversation' : back ? `6 new phrases, and ${Math.min(back, MAX_BACK)} from earlier days` : '6 new phrases and one conversation'}</span></a></section>
+      <span>${n.mix ? back ? `${Math.min(back, MIX_AT)} phrases to bring back, and one conversation` : 'Phrases you\'ve met, and one conversation' : back ? `6 new phrases, and ${Math.min(back, mins() > 10 ? 8 : 4)} from earlier days` : '6 new phrases and one conversation'}</span></a></section>
+      ${lenPicker(n.id)}
       <p class="hear-count"><b>${known()}</b> of ${ITEMS.size} phrases recognised by ear on a later day</p>
       ${[['The first twelve days', 0, HALF], ['The next twelve: longer and quicker', HALF, DAYS.length]].map(([name, from, to]) => `<h2 class="mode-head">${name}</h2>
       <ol class="pat-list hear-days">${DAYS.slice(from, to).map((d, i) => `<li><a href="#/practice/hear/${d.id}"><b class="day-n">${from + i + 1}</b><div><strong>${esc(d.title)}</strong><span class="muted">${H.who[d.who]}, <span lang="vi">${esc(d.vi)}</span></span></div>${prog(d.id) ? `<span class="kw-done" title="Done">${ICON.check}</span>` : ''}</a></li>`).join('')}</ol>`).join('')}
@@ -367,6 +436,7 @@ export function installHear(ctx) {
         <li><a href="#/practice/hear/why"><strong>Why it works this way</strong><span>The research behind each part, and where it's thin.</span></a></li>
       </ul>
       <p class="hint-line hear-pair">You call each other: ${esc(chosen().label)}. <button type="button" class="link-btn change">Change</button></p><div class="pair-box" hidden>${pairPicker()}</div>`;
+    wireLen(n.id);
     $('.change', view).onclick = () => { const b = $('.pair-box', view); b.hidden = !b.hidden; if (!b.hidden) b.scrollIntoView({ block: 'nearest' }); };
     wirePair();
   });
@@ -421,10 +491,13 @@ export function installHear(ctx) {
     view.innerHTML = `${head(d.title, `Day ${dayN(id)}. ${H.who[d.who]}, <span lang="vi">${esc(d.vi)}</span>`)}
       <p>${esc(d.tip)}</p>
       <a class="btn primary wide" href="#/practice/hear/${id}/go">${done ? 'Do this day again' : 'Start'}</a>
+      ${lenPicker(id)}
       <section class="notes"><details${done ? ' open' : ''}><summary>The phrases${done ? '' : ' (try hearing them first)'}</summary>
         <ul class="vocab hear-list">${its.map((x) => `<li>${playBtn(x.vi)}<div><p>${viG(x.vi)}</p><p class="en">${esc(x.en)}</p>${x.std ? `<p class="alt">Standard: ${vi(x.std)}</p>` : ''}<p class="ans">${viG(x.rvi)}</p><p class="en">${esc(x.ren)}</p></div></li>`).join('')}</ul></details>
       ${done ? `<details><summary>The conversation</summary><p class="muted">${esc(sc.set)}</p><ol class="chat">${sc.lines.map((l) => `<li class="${l.who === 'y' ? 'you' : 'them'}"><div class="bub"><p>${viG(l.vi)}</p><p class="en">${esc(l.en)}</p></div>${playBtn(l.vi)}</li>`).join('')}</ol></details>` : ''}</section>
-      ${done ? `<p><a href="#/practice/hear/ai?d=${id}">Talk about this with an AI app</a></p>` : ''}`;
+      ${done ? `<p><a href="#/practice/hear/ai?d=${id}">Talk about this with an AI app</a></p>` : ''}
+      <p class="pen-link"><a href="#/practice/write/d-${id}">Write this day's words by hand</a></p>`;
+    wireLen(id);
   });
 
   route(/^\/practice\/hear\/([\w-]+)\/go$/, (id) => {

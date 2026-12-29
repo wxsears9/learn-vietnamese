@@ -65,6 +65,10 @@ export function label(hash) {
       const n = (window.HEAR?.days || []).findIndex((x) => x.id === c) + 1;
       t = 'Listen and speak'; kind = n ? `Day ${n}` : c === 'mix' ? 'Mixed review' : 'Practice';
     }
+    else if (b === 'write') {
+      const day = (window.HEAR?.days || []).find((x) => 'd-' + x.id === c), kw = (window.KEYWORDS || []).find((g) => 'k-' + g.id === c);
+      t = 'Handwriting'; kind = day ? day.title : kw ? kw.title : c === 'letters' ? 'Letters and accents' : 'Pen and paper';
+    }
     else if (b === 'stories') { t = c ? find(window.STORIES, c, (x) => x.en) : 'Listening stories'; kind = 'Story'; }
     else t = { shadow: 'Shadowing', pronouns: 'Who to call what', mistakes: 'Mistake review', tones: 'Tone trainer', listen: 'Listening', speak: 'Speaking', build: 'Sentence builder', type: 'Spelling', quiz: 'Mixed quiz' }[b] || 'Practice';
   }
