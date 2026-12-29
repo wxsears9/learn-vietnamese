@@ -103,7 +103,26 @@ export function gradeCard(id, g) { // g: 0 again, 1 hard, 2 good, 3 easy
   save();
   return c;
 }
-export const dueCards = () => Object.entries(state.cards).filter(([id, c]) => c.due <= Date.now() && !isDeletedCustom(id)).map(([id]) => id);
+export const dueCards = () => Object.entries(state.cards).filter(([id, c]) => c.due <= Date.now() && !isPen(id) && !isDeletedCustom(id)).map(([id]) => id);
+// Handwriting keeps its own schedule ('pen:…') in the same place, so it syncs, but it never turns up as a flashcard.
+export const isPen = (id) => id.startsWith('pen:');
+export const deckIds = () => Object.keys(state.cards).filter((id) => !isPen(id));
+export const penDue = () => Object.entries(state.cards).filter(([id, c]) => isPen(id) && c.due <= Date.now()).sort((a, b) => a[1].due - b[1].due).map(([id]) => id);
+/** g: 0 not yet, 1 missed an accent, 2 got it. Due from the start of a day, so practising a bit earlier than yesterday still counts. */
+export function gradePen(id, g) {
+  const c = gradeCard(id, g === 2 && (state.cards[id]?.reps || 0) < 2 ? 3 : g); // right: 3 days, then 6, then longer
+  if (g === 1) c.ivl = 1;
+  c.due = penDay(c.ivl);
+  save();
+}
+const penDay = (days) => { const d = new Date(Date.now() + Math.max(1, days) * DAY); d.setHours(3, 0, 0, 0); return d.getTime(); };
+/** Bring a word back tomorrow, unless it's already due by then. */
+export function penSoon(id) {
+  const c = state.cards[id];
+  if (!c || c.due <= penDay(1)) return;
+  c.ivl = 1; c.due = penDay(1); c.upd = Date.now();
+  save();
+}
 const isDeletedCustom = (id) => id.startsWith('c:') && (!state.custom[id.slice(2)] || state.custom[id.slice(2)].del);
 export function intervalLabel(id, g) {
   const c = state.cards[id] || { reps: 0, ivl: 0, ease: 2.5 };
@@ -180,7 +199,7 @@ function plainStep(step) {
   return JSON.parse(JSON.stringify(rest));
 }
 export function addMistake(step) {
-  if (step.t === 'intro' || step.t === 'study') return;
+  if (step.t === 'intro' || step.t === 'study' || step.t.startsWith('w-')) return; // handwriting has its own schedule
   const k = step.mistakeKey || mistakeKey(step), cur = state.mistakes[k], now = Date.now();
   state.mistakes[k] = { step: plainStep(step), n: (cur && !cur.del ? cur.n : 0) + 1, at: now, upd: now };
   save();

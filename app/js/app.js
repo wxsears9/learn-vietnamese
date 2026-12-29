@@ -10,6 +10,7 @@ import * as P from './place.js';
 import { installVoice } from './voicepage.js';
 import { installExtras, mistakeCount, kwDoneCount, kwTotal } from './extra.js';
 import { installHear, hearItem, hearNext } from './hear.js';
+import { installWrite, penCount } from './write.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -33,7 +34,7 @@ function item(id) {
 const viOf = (it) => (set().dialect === 'S' && it.s ? it.s : it.vi);
 const altOf = (it) => (set().dialect === 'S' ? (it.s ? it.vi : '') : it.s);
 const lessonItems = (lid) => [...ITEMS.values()].filter((x) => x.lid === lid);
-const learnedItems = () => Object.keys(S.get().cards).map(item).filter(Boolean);
+const learnedItems = () => S.deckIds().map(item).filter(Boolean);
 const allLessonIds = UNITS.flatMap((u) => u.lessons);
 
 // standard: always the device voice, for tone and sound drills
@@ -161,8 +162,9 @@ route(/^\/home$/, () => {
     <section class="actions">
       ${cur ? `<a class="action primary wide" href="#${esc(cur.hash)}"><small>Carry on where you were</small><strong lang="vi">${esc(cur.title)}</strong><span>${esc(cur.kind)}${cur.of ? `, ${cur.n} of ${cur.of}` : ''}</span></a>` : ''}
       ${next ? `<a class="action${cur ? '' : ' primary'}" href="#/lesson/${next}"><small>${done ? 'Next lesson' : 'Start here'}</small><strong>${esc(LESSONS[next].title)}</strong><span lang="vi">${esc(LESSONS[next].vi)}</span></a>` : `<a class="action${cur ? '' : ' primary'}" href="#/practice"><small>Course complete</small><strong>Keep practising</strong></a>`}
-      <a class="action" href="#/practice/hear"><small>Listen and speak</small><strong>${hear.doneToday ? 'Done for today' : hear.mix ? 'Mixed review' : `Day ${hear.n} of ${hear.of}`}</strong><span>${hear.doneToday ? 'Come back tomorrow, or do another' : '10 to 15 minutes'}</span></a>
-      <a class="action ${due ? 'due' : ''}" href="#/review"><small>Flashcards</small><strong>${due ? `${due} to review` : 'All caught up'}</strong><span>${Object.keys(st.cards).length} words in your deck</span></a>
+      <a class="action" href="#/practice/hear"><small>Listen and speak</small><strong>${hear.doneToday ? 'Done for today' : hear.mix ? 'Mixed review' : `Day ${hear.n} of ${hear.of}`}</strong><span>${hear.doneToday ? 'Come back tomorrow, or do another' : `${hear.mins} minutes`}</span></a>
+      <a class="action${penCount().due ? ' due' : ''}" href="#/practice/write"><small>Handwriting</small><strong>${penCount().due ? `${penCount().due} to write again` : 'Pen and paper'}</strong><span>${penCount().due ? 'From memory, then check' : 'Write words you\'ve heard, from memory'}</span></a>
+      <a class="action ${due ? 'due' : ''}" href="#/review"><small>Flashcards</small><strong>${due ? `${due} to review` : 'All caught up'}</strong><span>${S.deckIds().length} words in your deck</span></a>
       ${mistakeCount() ? `<a class="action due" href="#/practice/mistakes"><small>Mistake review</small><strong>${mistakeCount()} to put right</strong><span>Questions you got wrong</span></a>` : ''}
       <a class="action" href="#/learn/words"><small>Key words</small><strong>${kwDoneCount()} of ${kwTotal()} learned</strong><span>Glue words and how to use them</span></a>
     </section>
@@ -330,6 +332,8 @@ function runSession(steps, { exit, finish, title }) {
     btn.focus();
     onKey = (e) => { if (e.key === 'Enter') { e.preventDefault(); next(); } };
   }
+  /** Leave out the rest of one kind of step, such as handwriting when there's no paper around. */
+  answer.drop = (kind) => { queue = queue.filter((s, i) => i < pos || !s.t.startsWith(kind)); next(); };
   function done() {
     const score = total ? Math.round((correct / total) * 100) : 100;
     const res = finish(Math.min(100, score), correct) || {};
@@ -472,9 +476,9 @@ function setKeys(box, fn) { exKey = fn; }
 route(/^\/review$/, () => {
   const st = S.get();
   const due = S.dueCards();
-  const all = Object.keys(st.cards).filter((id) => item(id));
-  const next = Object.values(st.cards).filter((c) => c.due > Date.now()).sort((a, b) => a.due - b.due)[0];
-  const mature = Object.values(st.cards).filter((c) => c.ivl >= 21).length;
+  const all = S.deckIds().filter((id) => item(id)), cards = S.deckIds().map((id) => st.cards[id]);
+  const next = cards.filter((c) => c.due > Date.now()).sort((a, b) => a.due - b.due)[0];
+  const mature = cards.filter((c) => c.ivl >= 21).length;
   const custom = S.customList();
   view.innerHTML = `
     <header class="page-head"><h1>Flashcards</h1></header>
@@ -498,7 +502,7 @@ function relTime(ts) {
 
 route(/^\/review\/go(\?ahead)?$/, (ahead) => {
   let ids = S.dueCards().filter((id) => item(id));
-  if (!ids.length && ahead) ids = Object.entries(S.get().cards).filter(([id]) => item(id)).sort((a, b) => a[1].due - b[1].due).slice(0, 20).map(([id]) => id);
+  if (!ids.length && ahead) ids = S.deckIds().filter((id) => item(id)).sort((a, b) => S.get().cards[a].due - S.get().cards[b].due).slice(0, 20);
   ids = shuffle(ids).slice(0, 60);
   if (!ids.length) return go('#/review');
   let i = 0, count = 0;
@@ -561,7 +565,11 @@ route(/^\/practice$/, () => {
   ];
   view.innerHTML = `
     <header class="page-head"><h1>Practice</h1></header>
-    <section class="actions one"><a class="action primary wide" href="#/practice/hear"><small>${hear.done} of ${hear.of} days done</small><strong>Listen and speak</strong><span>Understand what people say to you, then answer. 10 to 15 minutes a day.</span></a></section>
+    <section class="actions one"><a class="action primary wide" href="#/practice/hear"><small>${hear.done} of ${hear.of} days done</small><strong>Listen and speak</strong><span>Understand what people say to you, then answer. 10 to 30 minutes a day, you choose.</span></a></section>
+    <h2 class="mode-head">Writing</h2>
+    <ul class="mode-list">
+      <li><a href="#/practice/write"><strong>Handwriting${penCount().due ? ` <span class="pill">${penCount().due}</span>` : ''}</strong><span>Pen and paper. Copy a word once, then write it from memory and check it yourself.</span></a></li>
+    </ul>
     <h2 class="mode-head">Speaking and listening</h2>
     <ul class="mode-list">
       <li><a href="#/practice/talk"><strong>Conversations</strong><span>Role-play real situations: ordering coffee, taking a taxi, bargaining. Say or type your lines.</span></a></li>
@@ -964,6 +972,7 @@ installExtras({
   route, go, render, runSession, EX, view, $, $$, esc, viHTML, playBtn, starBtn, ICON, shuffle, pick, set, item, viOf,
   learnTabs, solution, setKeys, distractors, ITEMS, startOver, setCleanup: (f) => { cleanup = f; },
 });
+installWrite({ route, go, render, runSession, EX, view, $, $$, playBtn, ICON, shuffle, setKeys });
 installHear({ route, go, render, runSession, EX, view, $, $$, playBtn, ICON, shuffle, setKeys });
 installVoice({ route, go, render, view, $, $$, ICON, viHTML, viOf, ITEMS, item, wireVi: wireViInput, setCleanup: (f) => { cleanup = f; } });
 

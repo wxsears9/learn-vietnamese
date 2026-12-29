@@ -24,7 +24,8 @@ git push origin main && git push origin $(git subtree split --prefix app):refs/h
 - **Sounds**: a pronunciation course (tones, a/ă/â, o/ô/ơ, u/ư, ng/nh, t/th/đ, final consonants, Southern sounds) with minimal pairs and listening tests.
 - **Practice**: role-play conversations (café, taxi, market, directions, restaurant, hotel…) that you say or type; shadowing with a speech check; listening stories with questions; who-to-call-what (anh, chị, em, cô, chú…); mistake review (anything you got wrong comes back until you get it right); plus tone trainer, listening, speaking, sentence builder, spelling and mixed quiz. Speech checking needs internet.
 - **Word-by-word meanings**: each word's direct meaning sits under it in sentences (switch off in Settings). Questions leave it out until you've answered.
-- **Listen and speak**: twenty-four short days (10 to 15 minutes each, the second twelve longer and quicker) of understanding everyday Vietnamese by ear, then answering. Sound first, sound-alike word picks, whole conversations, answers from memory, and a timed round. Includes a ready-made message for a free AI voice app, a few lines to learn by heart, and the research behind it.
+- **Listen and speak**: twenty-four days, each in the length you choose (10, 15, 20, 25 or 30 minutes; the longer ones end with handwriting; the second twelve have longer, quicker phrases) of understanding everyday Vietnamese by ear, then answering. Sound first, sound-alike word picks, whole conversations, answers from memory, and a timed round. Includes a ready-made message for a free AI voice app, a few lines to learn by heart, and the research behind it.
+- **Handwriting**: pen-and-paper practice. Copy a word once with its English next to it, then write it from memory (from the English or from the sound), compare and mark yourself. Letters and accents, five key words and the phrases from each of the 24 days, and all the key words, on their own review schedule. Two looks (plain, slate), clear print plus the joined-up style taught in Vietnamese schools, and the research behind it.
 - **Current tab**: goes back to the exact question or line you were on, even after closing the app.
 - **Real voice**: record someone saying the app's phrases and hear them instead of the device voice. Optionally make an AI copy of their voice on a Mac for the other sentences. Recordings stay on your devices. Only record someone who has agreed to it.
 - **Daily goal, XP and streak.**
@@ -42,6 +43,7 @@ app/                 the whole website (deploy this folder)
   data/lessons.js    course content (edit here to add lessons)
   data/keywords.js, patterns.js, sounds.js, pronouns.js, stories.js, dialogues.js   content for the newer sections
   js/extra.js        key words, patterns, sounds, stories, conversations, shadowing, pronouns, mistake review
+  data/write.js, js/write.js   handwriting: the words, exercises and review (fonts: Patrick Hand and Playwrite Việt Nam, both SIL OFL, licences in fonts/)
   data/gloss.js      word meanings, plus fixes for single sentences (rules are in js/gloss.js)
   js/place.js        remembers where you were; js/voice.js, voicepage.js  recordings and AI clips (kept in IndexedDB)
   dict/              dictionary shards built by tools/build_dict.py

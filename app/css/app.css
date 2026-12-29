@@ -659,3 +659,83 @@ mark { background: color-mix(in srgb, var(--ochre) 30%, transparent); color: inh
 .speech-lines li { margin-bottom: 18px; }
 .speech-lines .prompt { margin-bottom: 6px; font-size: 21px; }
 .speech-lines li > div { font-size: 21px; display: flex; align-items: center; gap: 12px; }
+
+/* ---------- session length ---------- */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.seg button { position: relative; }
+.seg button[aria-pressed='true'] { background: var(--jade); color: var(--jade-ink); }
+.len { margin: 22px 0 18px; }
+.len h2 { margin: 0 0 10px; }
+.len .seg { margin-bottom: 10px; }
+.len .seg button { min-height: 44px; font-size: 18px; }
+.len p { margin: 0; }
+.len .hint-line { margin-top: 8px; }
+.pen-link { margin-top: 18px; }
+
+/* ---------- handwriting ---------- */
+/* --b is where the line you write on sits inside a row, --up shifts the letters so they stand on it */
+.sheet { --F: 84px; --L: 140px; --b: 112px; --up: 11px; --pen: var(--ink); --side: var(--muted); --join: var(--jade); margin: 0 0 16px; }
+.sheet.s2 { --F: 56px; --L: 112px; --b: 84px; --up: 8px; }
+.sheet.s3 { --F: 42px; --L: 84px; --b: 56px; --up: -1px; }
+.sheet.s4 { --F: 32px; --L: 56px; --b: 28px; --up: -12px; }
+.sh-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; min-height: var(--L); }
+.sheet .hand { margin: 0; font: 400 var(--F)/var(--L) 'Patrick Hand', 'Be Vietnam Pro', sans-serif; color: var(--pen); position: relative; top: var(--up); white-space: nowrap; }
+.sheet .en { margin: 0; color: var(--side); line-height: 1.3; font-size: 18px; }
+.sh-row .en { position: relative; }
+.sh-row .en span { position: absolute; right: 0; left: 0; bottom: calc(var(--L) - var(--b)); text-align: right; }
+.sheet .join { margin: 0; font: 400 34px/84px 'Playwrite VN', cursive; color: var(--join); position: relative; top: -2px; }
+/* a whole phrase: clear print over as many lines as it needs. English goes under it, as it does for a word on a narrow phone */
+.under .sh-row { display: block; min-height: 0; }
+.under .sh-row .en span { position: static; display: block; text-align: left; line-height: 28px; }
+.s4 .hand { white-space: normal; padding-top: 28px; }
+.s4 .join { font-size: 21px; line-height: 56px; top: -11px; padding-top: 14px; }
+/* plain: a strong line to write on and a faint one for tall letters */
+.sheet.plain:not(.pen-list, .s4) .sh-row {
+  background: linear-gradient(var(--jade) 0 0) 0 var(--b) / 100% 2px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--jade) 35%, transparent) 0 0) 0 calc(var(--b) - var(--F) * .76) / 100% 1px no-repeat;
+}
+.s4.plain .hand { background: linear-gradient(color-mix(in srgb, var(--jade) 45%, transparent) 1px, transparent 1px) 0 calc(var(--b) - var(--up)) / 100% var(--L) content-box; }
+.sheet.plain.empty-sheet .sh-row { background: linear-gradient(var(--jade) 0 0) left bottom calc(var(--L) - var(--b) - 2px) / 100% 2px no-repeat; }
+/* slate: a pupil's hand-held board, ruled in 28px squares that every row is a multiple of */
+.sheet.slate {
+  --pen: #f6f5ec; --side: #d3e0d8; --join: #f7d774; --ink: #f6f5ec; --muted: #d3e0d8;
+  color: #f6f5ec; padding: 0 14px; border: 9px solid #b08150; border-radius: 7px; background-color: #26352f;
+  background-image: linear-gradient(#4b6056 1px, transparent 1px), linear-gradient(90deg, #4b6056 1px, transparent 1px);
+  background-size: 28px 28px; background-origin: padding-box;
+}
+.empty-sheet .sh-row { display: flex; align-items: flex-end; }
+.empty-sheet .clue { margin: 0; font-size: 27px; font-weight: 700; line-height: 28px; color: var(--pen); padding: 24px 0 calc(var(--L) - var(--b) + 4px); }
+.empty-sheet .clue small { font-size: 18px; font-weight: 400; color: var(--side); }
+.pen-tip { margin: 0 0 12px; }
+.pen-gloss { font-size: 20px; margin: 0 0 4px; }
+.pen-en { text-align: center; }
+.pen-grade { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; margin-top: 18px; }
+.pen-grade .btn { padding: 8px 6px; border-radius: 14px; min-height: 54px; line-height: 1.2; }
+.pen-look { max-width: 320px; }
+.look-demo { max-width: 420px; }
+.steps + .hint-line { margin-bottom: 18px; }
+.pen-n { flex: none; font-size: 14px; }
+.actions.one > p { margin: 0; }
+/* lists: Vietnamese on the left, English next to it */
+.pen-list { list-style: none; padding: 0; --F: 32px; --L: 56px; }
+.pen-list li { display: grid; grid-template-columns: 40px auto minmax(0, 1fr); gap: 4px 12px; align-items: center; min-height: 56px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.pen-list .play { width: 36px; height: 36px; }
+.pen-list .play svg { width: 19px; height: 19px; }
+.pen-list .hand { top: 0; line-height: 1.3; }
+.pen-list .en { text-align: right; font-size: 16px; }
+.pen-list .ph { grid-template-columns: 40px minmax(0, 1fr); }
+.pen-list .ph .hand { white-space: normal; }
+.pen-list .ph .en { grid-column: 2; text-align: left; }
+.pen-list.joined .hand { font-family: 'Playwrite VN', cursive; font-size: 21px; line-height: 2.3; }
+.pen-list.slate { background-image: none; }
+.pen-list.slate li { border-bottom-color: #4b6056; }
+.pen-list.slate li:last-child { border-bottom: 0; }
+.pen-list.slate .play { background: #3d5349; color: #f7d774; }
+.read-as { margin: 18px 0 14px; }
+/* on a wide screen the English stays close to the word instead of over at the far edge */
+@media (min-width: 700px) {
+  .sh-row { gap: 32px; }
+  .sh-row .en span { text-align: left; }
+  .pen-list li, .pen-list .ph { grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, 1fr); }
+  .pen-list .en, .pen-list .ph .en { grid-column: 3; text-align: left; }
+}
