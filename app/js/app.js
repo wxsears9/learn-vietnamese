@@ -11,6 +11,7 @@ import { installVoice } from './voicepage.js';
 import { installExtras, mistakeCount, kwDoneCount, kwTotal } from './extra.js';
 import { installHear, hearItem, hearNext } from './hear.js';
 import { installWrite, penCount } from './write.js';
+import { installPics, picItem, picCount, photoOf, linkLessons } from './pics.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -29,8 +30,9 @@ for (const u of UNITS) for (const lid of u.lessons) {
 }
 function item(id) {
   if (id.startsWith('c:')) { const c = S.get().custom[id.slice(2)]; return c && !c.del ? { id, kind: 'c', vi: c.vi, en: c.en, s: '' } : null; }
-  return ITEMS.get(id) || hearItem(id);
+  return ITEMS.get(id) || hearItem(id) || picItem(id);
 }
+linkLessons(ITEMS.values());
 const viOf = (it) => (set().dialect === 'S' && it.s ? it.s : it.vi);
 const altOf = (it) => (set().dialect === 'S' ? (it.s ? it.vi : '') : it.s);
 const lessonItems = (lid) => [...ITEMS.values()].filter((x) => x.lid === lid);
@@ -528,9 +530,10 @@ route(/^\/review\/go(\?ahead)?$/, (ahead) => {
     const id = ids[i], it = item(id);
     // phrases from Listen and speak are for understanding by ear: the words stay hidden until the answer
     const dir = it.heard || Math.random() < 0.55 ? 'vi' : 'en';
+    const pic = photoOf(it) ? `<img class="flash-pic" src="${photoOf(it)}" alt="">` : '';
     area.innerHTML = `<div class="flash">
-      <div class="face f-front">${it.heard ? `<div class="listen-big">${playBtn(it.vi, 'Play again')}</div>` : dir === 'vi' ? `<p class="big">${viHTML(viOf(it))}</p>${playBtn(viOf(it))}` : `<p class="prompt">${esc(it.en)}</p>`}</div>
-      <div class="face f-back" hidden>${it.heard ? `<p class="big sent">${viGloss(it.vi)}</p><p class="prompt">${esc(it.en)}</p>` : dir === 'vi' ? `<p class="prompt">${esc(it.en)}</p>` : `<p class="big">${viGloss(viOf(it))}</p>${playBtn(viOf(it))}`}${altOf(it) ? `<p class="alt">${set().dialect === 'S' ? 'North' : 'South'}: ${viHTML(altOf(it))}</p>` : ''}</div>
+      <div class="face f-front">${it.heard ? `<div class="listen-big">${playBtn(it.vi, 'Play again')}</div>` : dir === 'vi' ? `<p class="big">${viHTML(viOf(it))}</p>${playBtn(viOf(it))}` : `${pic}<p class="prompt">${esc(it.en)}</p>`}</div>
+      <div class="face f-back" hidden>${it.heard ? `<p class="big sent">${viGloss(it.vi)}</p><p class="prompt">${esc(it.en)}</p>` : dir === 'vi' ? `${pic}<p class="prompt">${esc(it.en)}</p>` : `<p class="big">${viGloss(viOf(it))}</p>${playBtn(viOf(it))}`}${altOf(it) ? `<p class="alt">${set().dialect === 'S' ? 'North' : 'South'}: ${viHTML(altOf(it))}</p>` : ''}</div>
       </div>
       <div class="flash-actions"><button class="btn primary wide reveal">Show answer</button>
       <div class="grades" hidden>${['Again', 'Hard', 'Good', 'Easy'].map((g, n) => `<button class="grade g${n}" data-g="${n}"><b>${g}</b><small>${S.intervalLabel(id, n)}</small></button>`).join('')}</div></div>`;
@@ -566,6 +569,10 @@ route(/^\/practice$/, () => {
   view.innerHTML = `
     <header class="page-head"><h1>Practice</h1></header>
     <section class="actions one"><a class="action primary wide" href="#/practice/hear"><small>${hear.done} of ${hear.of} days done</small><strong>Listen and speak</strong><span>Understand what people say to you, then answer. 10 to 30 minutes a day, you choose.</span></a></section>
+    <h2 class="mode-head">Words</h2>
+    <ul class="mode-list">
+      <li><a href="#/practice/pics"><strong>Pictures</strong><span>Food, places, clothes and other everyday things, each with a real photo. ${picCount().done} of ${picCount().of} topics done.</span></a></li>
+    </ul>
     <h2 class="mode-head">Writing</h2>
     <ul class="mode-list">
       <li><a href="#/practice/write"><strong>Handwriting${penCount().due ? ` <span class="pill">${penCount().due}</span>` : ''}</strong><span>Pen and paper. Copy a word once, then write it from memory and check it yourself.</span></a></li>
@@ -974,6 +981,7 @@ installExtras({
 });
 installWrite({ route, go, render, runSession, EX, view, $, $$, playBtn, ICON, shuffle, setKeys });
 installHear({ route, go, render, runSession, EX, view, $, $$, playBtn, ICON, shuffle, setKeys });
+installPics({ route, go, render, runSession, EX, view, $, $$, playBtn, ICON, shuffle, setKeys, viOf, altOf });
 installVoice({ route, go, render, view, $, $$, ICON, viHTML, viOf, ITEMS, item, wireVi: wireViInput, setCleanup: (f) => { cleanup = f; } });
 
 // ---------- boot ----------
@@ -984,7 +992,7 @@ if ('serviceWorker' in navigator) {
   // and switch to it at a moment that won't interrupt anything (never mid-lesson or mid-download).
   const hadController = !!navigator.serviceWorker.controller;
   let updateReady = false;
-  const calm = () => /^(#\/?(home|learn(\/(words|patterns|sounds))?|lesson\/[^/]+|practice(\/hear(\/(ai|why))?)?|voice)?)?$/.test(location.hash);
+  const calm = () => /^(#\/?(home|learn(\/(words|patterns|sounds))?|lesson\/[^/]+|practice(\/hear(\/(ai|why))?|\/pics(\/[a-z]+)?)?|voice)?)?$/.test(location.hash);
   navigator.serviceWorker.register('sw.js').then((reg) => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});

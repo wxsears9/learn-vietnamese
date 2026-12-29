@@ -19,11 +19,12 @@ function bare(s) { return norm(s.replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')); }
 
 // Who is speaking decides whether anh, em, con… mean "I" or "you". Sections that know register it here, sentence by sentence.
 const HINT = new Map();
-export function hint(text, roles = {}, fix = '') { HINT.set(bare(text.normalize('NFC')), { roles, fix }); }
+// lex: a section's own word list, which comes before the general one in that sentence.
+export function hint(text, roles = {}, fix = '', lex = null) { HINT.set(bare(text.normalize('NFC')), { roles, fix, lex }); }
 
 const TOKEN = /[\p{L}\p{M}\p{N}]+/gu;
 // after these a new clause starts, so the speaker is "I" and not "me": "rồi anh…", "hôm nay em…"
-const OPENERS = new Set('rồi|vậy|mà|thì|là|chắc|mai|hôm nay|bữa nay|bữa ni|hồi sáng|lát nữa|lúc đó|cuối cùng|bây giờ|chừ|tối mai'.split('|'));
+const OPENERS = new Set('rồi|vậy|mà|thì|là|nên|chắc|mai|buổi sáng|sáng nay|hôm nay|bữa nay|bữa ni|hồi sáng|lát nữa|lúc đó|cuối cùng|bây giờ|chừ|tối mai'.split('|'));
 const CALLS = new Set(['em', 'anh', 'chị', 'bác', 'bạn', 'ạ', 'hả']);
 // after có in a "có … không?" question these are what's being asked about, so có isn't "have"
 const ASKED = new Set('khỏe nói đói biết thích muốn xa vui mệt khát khó bao mang đến ăn cay rảnh bán'.split(' '));
@@ -32,9 +33,14 @@ const ASKED = new Set('khỏe nói đói biết thích muốn xa vui mệt khát
 export function segments(text) {
   text = text.normalize('NFC');
   const toks = [...text.matchAll(TOKEN)].map((m) => ({ w: m[0], l: m[0].toLowerCase(), s: m.index, e: m.index + m[0].length }));
-  const out = [];
+  const out = [], h = HINT.get(bare(text)), own = h?.lex;
   for (let i = 0; i < toks.length;) {
     let n = Math.min(MAXLEN, toks.length - i), en, found = 0;
+    if (own) for (let k = Math.min(5, toks.length - i); k && !found; k--) {
+      const s = toks[i].s, e = toks[i + k - 1].e, key = toks.slice(i, i + k).map((t) => t.l).join(' ');
+      if (own.has(key) && !/[^\s\p{L}\p{M}]/u.test(text.slice(s, e))) { en = own.get(key); found = k; }
+    }
+    if (found) n = 0;
     for (; n >= 1; n--) {
       const part = toks.slice(i, i + n);
       // a unit can't run across punctuation
@@ -51,7 +57,7 @@ export function segments(text) {
   }
   questions(text, out);
   inContext(text, out);
-  const h = HINT.get(bare(text));
+  if (own) for (const u of out) if (own.has(u.key)) u.en = own.get(u.key);
   if (h) joinPhrases(text, out, h.fix);
   if (h) out.forEach((u, i) => {
     const r = h.roles[u.key];

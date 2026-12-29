@@ -33,7 +33,7 @@ let C = null, built = '';
 
 // ---------- filling in anh / em / chị ----------
 const chosen = () => H.pairs.find((p) => p.id === S.get().settings.pair) || null;
-const pair = () => chosen() || H.pairs[H.pairs.length - 1];
+export const pair = () => chosen() || H.pairs[H.pairs.length - 1];
 function fill(t, who) {
   const p = pair(), [y, h] = who === 'y' ? p.me : p.them;
   const cap = (w) => w[0].toUpperCase() + w.slice(1);
