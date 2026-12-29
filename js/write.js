@@ -7,7 +7,7 @@ import { speak } from './speech.js';
 import { glossHTML } from './gloss.js';
 import { hearItem } from './hear.js';
 
-const W = window.WRITE, DAYS = window.HEAR.days, KW = window.KEYWORDS;
+const W = window.WRITE, DAYS = [window.HEAR.zero, ...window.HEAR.days], KW = window.KEYWORDS;
 const PER_SESSION = 6;
 let C = null;
 
@@ -238,8 +238,8 @@ export function installWrite(ctx) {
       ${met ? `<p class="hear-count"><b>${met}</b> words and phrases written so far</p>` : ''}
       <h2 class="mode-head">Start here</h2>
       <ol class="pat-list"><li><a href="#/practice/write/letters"><div><strong>Letters and accents</strong><span class="muted">The seven letters English doesn't have, and the five tone marks</span></div>${progress(SETS.get('letters'))}</a></li></ol>
-      <h2 class="mode-head">Words and phrases from the 24 days</h2>
-      <ol class="pat-list hear-days">${DAYS.map((d, i) => `<li><a href="#/practice/write/d-${d.id}"><b class="day-n">${i + 1}</b><div><strong>${esc(d.title)}</strong><span class="muted" lang="vi">${W.days[d.id].slice(0, 3).map(([v]) => esc(v)).join(', ')}</span></div>${progress(SETS.get('d-' + d.id))}</a></li>`).join('')}</ol>
+      <h2 class="mode-head">Words and phrases from Listen and speak</h2>
+      <ol class="pat-list hear-days">${DAYS.map((d, i) => `<li><a href="#/practice/write/d-${d.id}"><b class="day-n">${i}</b><div><strong>${esc(d.title)}</strong><span class="muted" lang="vi">${W.days[d.id].slice(0, 3).map(([v]) => esc(v)).join(', ')}</span></div>${progress(SETS.get('d-' + d.id))}</a></li>`).join('')}</ol>
       <h2 class="mode-head">Key words</h2>
       <ol class="pat-list">${KW.map((g) => `<li><a href="#/practice/write/k-${g.id}"><div><strong>${esc(g.title)}</strong><span class="muted" lang="vi">${SETS.get('k-' + g.id).words.slice(0, 4).map((id) => esc(getPen(id).vi)).join(', ')}</span></div>${progress(SETS.get('k-' + g.id))}</a></li>`).join('')}</ol>
       <h2 class="mode-head">Look of the page</h2>
@@ -264,8 +264,8 @@ export function installWrite(ctx) {
     let joined = false;
     const long = (it) => it.phrase || it.en.length * 8.5 > 2 * (Math.min(innerWidth, 680) - (look() === 'slate' ? 150 : 104) - it.vi.length * 15);
     const rows = (ids) => `<ul class="sheet pen-list ${look()}${joined ? ' joined' : ''}">${ids.map(getPen).map((it) => `<li class="${long(it) ? 'ph' : ''}">${playBtn(it.vi)}<p class="hand" lang="vi">${esc(it.vi)}</p><p class="en">${esc(it.en)}</p></li>`).join('')}</ul>`;
-    const day = DAYS.findIndex((d) => 'd-' + d.id === id) + 1;
-    view.innerHTML = `${head(s.title, day ? `Handwriting, day ${day}` : 'Handwriting')}
+    const day = DAYS.findIndex((d) => 'd-' + d.id === id); // day 0 is first in the list
+    view.innerHTML = `${head(s.title, day >= 0 ? `Handwriting, day ${day}` : 'Handwriting')}
       <a class="btn primary wide" href="#/practice/write/${id}/go">Write ${s.phrases.length || s.words.length > PER_SESSION ? 'some of these' : 'these'}</a>
       <div class="seg pen-look read-as" role="group" aria-label="Show as"><button type="button" data-j="0" aria-pressed="true">Clear print</button><button type="button" data-j="1" aria-pressed="false">Joined-up</button></div>
       <div class="pen-lists"></div>`;

@@ -63,10 +63,10 @@ export function label(hash) {
     else if (b === 'hear') {
       // the name stays plain here: it's on show in the menu
       const n = (window.HEAR?.days || []).findIndex((x) => x.id === c) + 1;
-      t = 'Listen and speak'; kind = n ? `Day ${n}` : c === 'mix' ? 'Mixed review' : 'Practice';
+      t = 'Listen and speak'; kind = c === 'zero' ? 'Day 0' : n ? `Day ${n}` : c === 'mix' ? 'Mixed review' : 'Practice';
     }
     else if (b === 'write') {
-      const day = (window.HEAR?.days || []).find((x) => 'd-' + x.id === c), kw = (window.KEYWORDS || []).find((g) => 'k-' + g.id === c);
+      const day = [window.HEAR?.zero, ...(window.HEAR?.days || [])].find((x) => x && 'd-' + x.id === c), kw = (window.KEYWORDS || []).find((g) => 'k-' + g.id === c);
       t = 'Handwriting'; kind = day ? day.title : kw ? kw.title : c === 'letters' ? 'Letters and accents' : 'Pen and paper';
     }
     else if (b === 'stories') { t = c ? find(window.STORIES, c, (x) => x.en) : 'Listening stories'; kind = 'Story'; }
