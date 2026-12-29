@@ -1,6 +1,7 @@
 // Day 0, who to call what: the lesson cards and the page. The words are in data/day0.js; js/hear.js runs it as a day.
 import { toneHTML, esc } from './viet.js';
 import { glossHTML, hint } from './gloss.js';
+import { hintOrder, whereHTML } from './order.js';
 
 const Z = window.HEAR.zero;
 const vi = (t) => `<span class="vi" lang="vi">${toneHTML(t)}</span>`;
@@ -9,6 +10,7 @@ const vi = (t) => `<span class="vi" lang="vi">${toneHTML(t)}</span>`;
 export function hintZero() {
   for (const p of Z.parts) for (const [, , v, , g] of p.says) hint(v, {}, g);
   for (const x of Z.ear) if (x.g) hint(x.audio, {}, x.g);
+  hintOrder(); // "Nhà em ở đâu?" is in both, and the guide shows it word by word
 }
 /** Everything said aloud in the lesson. */
 export const zeroPhrases = () => [...Z.parts.flatMap((p) => [...p.says.map((x) => x[2]), ...p.q.map((x) => x.qvi).filter(Boolean)]), ...Z.ear.map((x) => x.audio)];
@@ -31,7 +33,8 @@ export function partHTML(p, playBtn) {
   return `<div class="part">${p.text.map(para).join('')}
     ${p.table ? table(p, playBtn) : ''}
     <ol class="chat says">${p.says.map(([who, label, v, en, , mark]) => `<li class="${who === 'y' ? 'you' : 'them'}"><div class="bub"><small class="by">${esc(label)}</small><p class="v">${glossHTML(v, spots(v, mark)) || vi(v)}</p><p class="en">${esc(en)}</p></div>${playBtn(v)}</li>`).join('')}</ol>
-    ${(p.after || []).map(para).join('')}</div>`;
+    ${(p.after || []).map(para).join('')}
+    ${p.id === 'rule' ? `<details class="aside"><summary><span>Why does <span lang="vi">Nhà em ở đâu?</span> end with "where"?</span></summary>${whereHTML(playBtn)}<p>There's more on this under Word order, in Lessons.</p></details>` : ''}</div>`;
 }
 /** All the parts, one under the other and folded up, to look things up in later. */
 export const partsHTML = (playBtn) => `<section class="notes parts">${Z.parts.map((p) => `<details data-part="${p.id}"><summary><span><strong>${esc(p.title)}</strong><small>${esc(p.sum)}</small></span></summary>${partHTML(p, playBtn)}</details>`).join('')}

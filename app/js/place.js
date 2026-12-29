@@ -15,7 +15,7 @@ const save = () => {
 const clean = (h) => h.replace(/^#/, '');
 
 /** Pages worth coming back to. Today, Dictionary, Settings and the plain lists don't count. */
-const DEEP = /^\/(lesson\/.+|learn\/(words|patterns|sounds)\/.+|practice\/.+|review\/go)$/;
+const DEEP = /^\/(lesson\/.+|learn\/(words|patterns|sounds|order)\/.+|practice\/.+|review\/go)$/;
 
 export function visit(hash) {
   hash = clean(hash);
@@ -56,6 +56,7 @@ export function label(hash) {
   else if (a === 'learn' && b === 'words') { t = c === 'g' ? find(window.KEYWORDS, d, (g) => g.title) : c ? kw(c) : 'Key words'; kind = 'Key words'; }
   else if (a === 'learn' && b === 'patterns') { t = c ? find(window.PATTERNS, c, (x) => x.title) : 'Sentence patterns'; kind = 'Pattern'; }
   else if (a === 'learn' && b === 'sounds') { t = c ? find(window.SOUNDS, c, (x) => x.title) : 'Sounds'; kind = 'Sounds'; }
+  else if (a === 'learn' && b === 'order') { t = 'Word order'; kind = find(window.ORDER, c, (x) => x.title); }
   else if (a === 'review') { t = 'Flashcards'; kind = 'Review'; }
   else if (a === 'practice') {
     kind = 'Practice';

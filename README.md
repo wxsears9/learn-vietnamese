@@ -18,6 +18,7 @@ git push origin main && git push origin $(git subtree split --prefix app):refs/h
 - **Northern and Southern Vietnamese**: switch in Settings. Words that differ (bố/ba, đắt/mắc, bát/chén…) show your dialect first and the other one underneath.
 - **Tone colours**: every Vietnamese syllable is coloured by its tone, and there is a tone trainer with pitch-contour drawings.
 - **Flashcards with spaced repetition** (SM-2 style): words from finished lessons, plus any word you save from the dictionary.
+- **Beginner** (the first tab in Lessons): day 0 on who to call what, and a 10-part guide to word order. Sentences sit in columns with each word's meaning under it, so a question and its answer can be compared slot by slot. Each part has three optional quick questions. Today links to it until it's finished.
 - **Key words**: 149 words in 13 groups. First the grammar glue words (không, chưa, rồi, là, ở, đã, đang, sẽ, được, phải, gì, đâu, nhé, ạ…), then common words by topic. Each has a note on how to use it, patterns and example sentences. You learn each sentence and then type it back from memory.
 - **Forgiving typing**: tone and letter buttons (á à ả ã ạ ă â ê ô ơ ư đ) under every Vietnamese text box, so no Vietnamese keyboard is needed. Answers with missing tones or a small typo still pass, with the slips marked.
 - **Sentence patterns**: 17 core sentence shapes, each drilled by putting the words in order and then typing the sentence.
@@ -45,6 +46,7 @@ app/                 the whole website (deploy this folder)
   data/keywords.js, patterns.js, sounds.js, pronouns.js, stories.js, dialogues.js   content for the newer sections
   js/extra.js        key words, patterns, sounds, stories, conversations, shadowing, pronouns, mistake review
   data/day0.js, js/day0.js     day 0, who to call what: the lesson, its questions and sources
+  data/order.js, js/order.js   Beginner and the word order guide: its parts, example sentences and questions
   data/write.js, js/write.js   handwriting: the words, exercises and review (fonts: Patrick Hand and Playwrite Việt Nam, both SIL OFL, licences in fonts/)
   data/pictures.js, js/pics.js, pics/   picture words: topics and sentences, the exercises, and the photos (560 px squares, named by word id)
   data/pic-credits.json  who took each photo and its licence (shown at Practice → Pictures → Who took the photos)

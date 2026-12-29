@@ -11,6 +11,7 @@ import { installVoice } from './voicepage.js';
 import { installExtras, mistakeCount, kwDoneCount, kwTotal } from './extra.js';
 import { installHear, hearItem, hearNext } from './hear.js';
 import { installWrite, penCount } from './write.js';
+import { installOrder, beginner } from './order.js';
 import { installPics, picItem, picCount, photoOf, linkLessons } from './pics.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -146,7 +147,8 @@ route(/^\/home$/, () => {
   const wotd = words[seed % words.length];
   const days = S.lastDays(7);
   const dow = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-  const cur = P.current(), hear = hearNext();
+  const cur = P.current(), hear = hearNext(), start = beginner();
+  const fresh = start.done < start.of, first = fresh && !done; // nothing learned yet: Beginner is the place to start
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   view.innerHTML = `
     <header class="page-head home-head">
@@ -163,7 +165,8 @@ route(/^\/home$/, () => {
     </section>
     <section class="actions">
       ${cur ? `<a class="action primary wide" href="#${esc(cur.hash)}"><small>Carry on where you were</small><strong lang="vi">${esc(cur.title)}</strong><span>${esc(cur.kind)}${cur.of ? `, ${cur.n} of ${cur.of}` : ''}</span></a>` : ''}
-      ${next ? `<a class="action${cur ? '' : ' primary'}" href="#/lesson/${next}"><small>${done ? 'Next lesson' : 'Start here'}</small><strong>${esc(LESSONS[next].title)}</strong><span lang="vi">${esc(LESSONS[next].vi)}</span></a>` : `<a class="action${cur ? '' : ' primary'}" href="#/practice"><small>Course complete</small><strong>Keep practising</strong></a>`}
+      ${fresh ? `<a class="action${cur || !first ? '' : ' primary'}" href="#/learn"><small>${start.done ? 'Beginner' : 'Beginner: start here'}</small><strong>Pronouns and word order</strong><span>${start.done} of ${start.of} parts done</span></a>` : ''}
+      ${next ? `<a class="action${cur || first ? '' : ' primary'}" href="#/lesson/${next}"><small>${done ? 'Next lesson' : 'First lesson'}</small><strong>${esc(LESSONS[next].title)}</strong><span lang="vi">${esc(LESSONS[next].vi)}</span></a>` : `<a class="action${cur ? '' : ' primary'}" href="#/practice"><small>Course complete</small><strong>Keep practising</strong></a>`}
       <a class="action" href="#/practice/hear"><small>Listen and speak</small><strong>${hear.doneToday ? 'Done for today' : hear.mix ? 'Mixed review' : hear.zero ? 'Day 0' : `Day ${hear.n} of ${hear.of}`}</strong><span>${hear.doneToday ? 'Come back tomorrow, or do another' : `${hear.mins} minutes`}</span></a>
       <a class="action${penCount().due ? ' due' : ''}" href="#/practice/write"><small>Handwriting</small><strong>${penCount().due ? `${penCount().due} to write again` : 'Pen and paper'}</strong><span>${penCount().due ? 'From memory, then check' : 'Write words you\'ve heard, from memory'}</span></a>
       <a class="action ${due ? 'due' : ''}" href="#/review"><small>Flashcards</small><strong>${due ? `${due} to review` : 'All caught up'}</strong><span>${S.deckIds().length} words in your deck</span></a>
@@ -189,7 +192,7 @@ function installHint() {
 }
 
 // ---------- LEARN ----------
-route(/^\/learn$/, () => {
+route(/^\/learn\/course$/, () => {
   const st = S.get();
   view.innerHTML = `
     <header class="page-head"><h1>Lessons</h1></header>
@@ -211,7 +214,7 @@ route(/^\/learn$/, () => {
 });
 
 function learnTabs(active) {
-  const tabs = [['course', 'Course', '#/learn'], ['words', 'Key words', '#/learn/words'], ['patterns', 'Patterns', '#/learn/patterns'], ['sounds', 'Sounds', '#/learn/sounds']];
+  const tabs = [['begin', 'Beginner', '#/learn'], ['course', 'Course', '#/learn/course'], ['words', 'Key words', '#/learn/words'], ['patterns', 'Patterns', '#/learn/patterns'], ['sounds', 'Sounds', '#/learn/sounds']];
   return `<nav class="seg seg-links" aria-label="Lessons sections">${tabs.map(([k, t, h]) => `<a href="${h}"${k === active ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 }
 
@@ -221,13 +224,13 @@ function toneLegend() {
 
 route(/^\/lesson\/([^/]+)$/, (id) => {
   const L = LESSONS[id];
-  if (!L) return go('#/learn');
+  if (!L) return go('#/learn/course');
   const items = lessonItems(id);
   const words = items.filter((x) => x.kind === 'w'), phrases = items.filter((x) => x.kind === 'p');
   const idx = allLessonIds.indexOf(id);
   const row = (x) => `<li>${playBtn(viOf(x))}<div><p>${viGloss(viOf(x))}${altOf(x) ? ` <span class="alt-inline">${set().dialect === 'S' ? 'N' : 'S'}: <span lang="vi">${toneHTML(altOf(x))}</span></span>` : ''}</p><p class="en">${esc(x.en)}${x.note ? ` <span class="note">${esc(x.note)}</span>` : ''}</p></div></li>`;
   view.innerHTML = `
-    <header class="page-head"><a class="back" href="#/learn" aria-label="All lessons">${ICON.back}</a><div><h1>${esc(L.title)}</h1><p class="sub" lang="vi">${esc(L.vi)}</p></div></header>
+    <header class="page-head"><a class="back" href="#/learn/course" aria-label="All lessons">${ICON.back}</a><div><h1>${esc(L.title)}</h1><p class="sub" lang="vi">${esc(L.vi)}</p></div></header>
     <a class="btn primary wide sticky-start" href="#/lesson/${id}/go">${S.get().lessons[id] ? 'Practise again' : 'Start lesson'}</a>
     ${L.tones ? `<section class="tone-table">${TONES.map((t, i) => `<div class="tone-row">${contour(i)}<div><strong class="t${i}" lang="vi">${t.name}</strong><span>${t.en}</span></div>${playBtn(['ma', 'mà', 'má', 'mả', 'mã', 'mạ'][i], 'Play', true)}</div>`).join('')}</section>` : ''}
     <section class="notes">${L.notes.map(([h, t]) => `<details open><summary>${esc(h)}</summary><p>${t}</p></details>`).join('')}</section>
@@ -239,7 +242,7 @@ route(/^\/lesson\/([^/]+)$/, (id) => {
 
 route(/^\/lesson\/([^/]+)\/go$/, (id) => {
   const L = LESSONS[id];
-  if (!L) return go('#/learn');
+  if (!L) return go('#/learn/course');
   const items = lessonItems(id);
   const words = items.filter((x) => x.kind === 'w'), phrases = items.filter((x) => x.kind === 'p');
   const steps = [];
@@ -487,7 +490,7 @@ route(/^\/review$/, () => {
     <section class="review-hero">
       <p class="review-count"><b>${due.length}</b> ${due.length === 1 ? 'card' : 'cards'} due</p>
       <p class="sub">${all.length} in your deck · ${mature} well known${next && !due.length ? ` · next one ${relTime(next.due)}` : ''}</p>
-      ${due.length ? '<a class="btn primary wide" href="#/review/go">Review now</a>' : all.length ? '<a class="btn wide" href="#/review/go?ahead">Study ahead anyway</a>' : '<p>Finish a lesson to add its words here. Cards come back just before you\'d forget them.</p><a class="btn primary" href="#/learn">Go to lessons</a>'}
+      ${due.length ? '<a class="btn primary wide" href="#/review/go">Review now</a>' : all.length ? '<a class="btn wide" href="#/review/go?ahead">Study ahead anyway</a>' : '<p>Finish a lesson to add its words here. Cards come back just before you\'d forget them.</p><a class="btn primary" href="#/learn/course">Go to lessons</a>'}
     </section>
     <section>
       <h2>Your saved words</h2>
@@ -982,6 +985,7 @@ installExtras({
 installWrite({ route, go, render, runSession, EX, view, $, $$, playBtn, ICON, shuffle, setKeys });
 installHear({ route, go, render, runSession, EX, view, $, $$, playBtn, ICON, shuffle, setKeys });
 installPics({ route, go, render, runSession, EX, view, $, $$, playBtn, ICON, shuffle, setKeys, viOf, altOf });
+installOrder({ route, go, runSession, view, $, playBtn, ICON, learnTabs });
 installVoice({ route, go, render, view, $, $$, ICON, viHTML, viOf, ITEMS, item, wireVi: wireViInput, setCleanup: (f) => { cleanup = f; } });
 
 // ---------- boot ----------
@@ -992,7 +996,7 @@ if ('serviceWorker' in navigator) {
   // and switch to it at a moment that won't interrupt anything (never mid-lesson or mid-download).
   const hadController = !!navigator.serviceWorker.controller;
   let updateReady = false;
-  const calm = () => /^(#\/?(home|learn(\/(words|patterns|sounds))?|lesson\/[^/]+|practice(\/hear(\/(ai|why))?|\/pics(\/[a-z]+)?)?|voice)?)?$/.test(location.hash);
+  const calm = () => /^(#\/?(home|learn(\/(course|words|patterns|sounds))?|lesson\/[^/]+|practice(\/hear(\/(ai|why))?|\/pics(\/[a-z]+)?)?|voice)?)?$/.test(location.hash);
   navigator.serviceWorker.register('sw.js').then((reg) => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
