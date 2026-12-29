@@ -319,6 +319,7 @@ body.in-session main { padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
 .feedback.warn { background: var(--warn-soft); border-color: var(--ochre); }
 .feedback.neutral { border-top-color: transparent; background: transparent; }
 .feedback.neutral .btn { width: 100%; }
+@media (min-width: 900px) { .feedback.neutral { border-color: transparent; border-radius: 0; padding-inline: 0; background: var(--paper); } } /* long cards scroll under it */
 .fb-text { flex: 1; min-width: 200px; }
 .fb-text strong { font-size: 19px; }
 .feedback.good strong { color: var(--good); }
@@ -739,3 +740,28 @@ mark { background: color-mix(in srgb, var(--ochre) 30%, transparent); color: inh
   .pen-list li, .pen-list .ph { grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, 1fr); }
   .pen-list .en, .pen-list .ph .en { grid-column: 3; text-align: left; }
 }
+
+/* ---------- day 0: who to call what ---------- */
+.part-title { font-size: 28px; margin: 0 0 10px; }
+.part > p { margin: 0 0 12px; max-width: 62ch; }
+.part .vi { font-weight: 600; }
+.who-table { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 15.5px; }
+.who-table th { text-align: left; font-size: 13.5px; font-weight: 700; color: var(--muted); padding: 0 10px 6px 0; border-bottom: 2px solid var(--line); }
+.who-table td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; line-height: 1.3; }
+.who-table td:first-child { width: 44%; }
+.who-table th { white-space: nowrap; }
+.who-table .call { display: flex; align-items: center; gap: 8px; }
+.who-table td small { display: block; color: var(--muted); font-size: 13px; }
+.who-table td + td { font-size: 18px; }
+.who-table .play { flex: none; width: 32px; height: 32px; }
+.who-table .play svg { width: 16px; height: 16px; }
+.says { margin: 18px 0; }
+.says .bub .by { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+.says li.you .bub .by { color: color-mix(in srgb, var(--jade-ink) 78%, transparent); }
+.says .bub .v { font-size: 18.5px; }
+.says .bub .vi { font-weight: inherit; }
+.says li.now .bub { outline: 3px solid var(--ochre); outline-offset: 2px; }
+.parts summary > span { display: block; }
+.parts summary strong { display: block; font-size: 17.5px; }
+.parts summary small { display: block; font-weight: 400; font-size: 14.5px; color: var(--muted); }
+.parts .part { padding-top: 10px; }

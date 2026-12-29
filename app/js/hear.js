@@ -7,8 +7,10 @@ import { speak, canListen, listen, hush } from './speech.js';
 import { source } from './voice.js';
 import { glossHTML, hint } from './gloss.js';
 import { penBlock, penWhat } from './write.js';
+import { hintZero, zeroPhrases, zeroPart, partHTML, partsHTML } from './day0.js';
 
 const H = window.HEAR, DAYS = H.days;
+const ZERO = H.zero, ALL = [ZERO, ...DAYS]; // day 0 is the lesson on who to call what; it isn't counted in the 24
 const ITEMS = new Map(); // 'h:hello:0' -> phrase, in the form the rest of the app uses
 const SCENES = new Map(); // day id -> { set, lines: [{ who, vi, en }], q }
 const SPEECH = new Map(); // line id -> { vi, en }
@@ -20,6 +22,11 @@ const ABOUT = {
   10: 'The day\'s phrases and its conversation, without the speed rounds.',
   15: 'The full day, with speed rounds and more from earlier days.',
   20: 'The full day, then', 25: 'A bit more listening, then', 30: 'The most listening, then',
+};
+const ABOUT_ZERO = {
+  10: 'The whole lesson, with a question after each part.',
+  15: 'The whole lesson with more questions, then practice by ear and a conversation.',
+  20: 'The lesson, the practice and the conversation, then', 25: 'The lesson and more practice, then', 30: 'The lesson and the most practice, then',
 };
 export const mins = () => (LENGTHS[S.get().settings.mins] ? +S.get().settings.mins : 15);
 let C = null, built = '';
@@ -47,13 +54,14 @@ function line(day, who, v, g = '') {
 function build() {
   built = pair().id;
   ITEMS.clear(); SCENES.clear(); SPEECH.clear();
-  for (const d of DAYS) {
+  hintZero();
+  for (const d of ALL) {
     d.lines.forEach((l, i) => {
-      const id = `h:${d.id}:${i}`;
+      const id = `h:${d.id}:${i}`, who = l.who || d.who;
       ITEMS.set(id, {
-        id, lid: 'h:' + d.id, kind: 'p', heard: true, s: '', who: d.who,
-        vi: line(d.who, d.who, l.v, l.g), en: l.e, rvi: line(d.who, 'y', l.r, l.rg), ren: l.re,
-        gap: l.gap, note: l.note || '', std: l.std ? fill(l.std, d.who) : '',
+        id, lid: 'h:' + d.id, kind: 'p', heard: true, s: '', who,
+        vi: line(who, who, l.v, l.g), en: l.e, rvi: line(who, 'y', l.r, l.rg), ren: l.re,
+        gap: l.gap, note: l.note || '', std: l.std ? fill(l.std, who) : '',
       });
     });
     SCENES.set(d.id, { ...d.scene, rate: dayN(d.id) > HALF ? 1 : undefined, lines: d.scene.lines.map(([who, v, e, g]) => ({ who, vi: line(d.who, who, v, g), en: e })) });
@@ -67,7 +75,7 @@ export function hearPhrases() {
   for (const x of ITEMS.values()) out.push(x.vi, x.rvi);
   for (const s of SCENES.values()) out.push(...s.lines.map((l) => l.vi));
   for (const l of SPEECH.values()) out.push(l.vi);
-  return out;
+  return [...out, ...zeroPhrases()];
 }
 
 // ---------- progress ----------
@@ -76,18 +84,20 @@ const prog = (id) => S.progress(key(id));
 const dayN = (id) => DAYS.findIndex((d) => d.id === id) + 1;
 /** How fast to speak: natural for the first half, a little quicker after it. */
 const pace = (id) => (dayN(id) > HALF ? 1.15 : 1);
-const dayItems = (id) => DAYS.find((d) => d.id === id).lines.map((_, i) => hearItem(`h:${id}:${i}`));
+const dayItems = (id) => ALL.find((d) => d.id === id).lines.map((_, i) => hearItem(`h:${id}:${i}`));
 const due = () => S.dueCards().filter((id) => ITEMS.has(id));
 const known = () => [...ITEMS.keys()].filter((id) => S.get().cards[id]?.reps > 0).length;
 const isToday = (ts) => !!ts && S.today(new Date(ts)) === S.today();
 /** What to do next: { id, title, n, of, done, doneToday } */
 export function hearNext() {
   const next = DAYS.find((d) => !prog(d.id));
-  const mix = !next || due().length >= MIX_AT;
+  // day 0 comes first for someone new; anyone further on finds it at the top of the list
+  const zero = !prog('zero') && !DAYS.some((d) => prog(d.id));
+  const mix = !zero && (!next || due().length >= MIX_AT);
   const doneToday = [...DAYS.map((d) => d.id), 'mix'].some((id) => isToday(prog(id)?.upd));
   return {
-    id: mix ? 'mix' : next.id, title: mix ? 'Mixed review' : next.title, n: next ? dayN(next.id) : DAYS.length, of: DAYS.length,
-    mix, doneToday, done: DAYS.filter((d) => prog(d.id)).length, mins: mins(),
+    id: zero ? 'zero' : mix ? 'mix' : next.id, title: zero ? ZERO.title : mix ? 'Mixed review' : next.title, n: zero ? 0 : next ? dayN(next.id) : DAYS.length, of: DAYS.length,
+    zero, mix, doneToday, done: DAYS.filter((d) => prog(d.id)).length, mins: mins(),
   };
 }
 
@@ -118,6 +128,17 @@ async function playScene(lines, el, onLine, rate) {
 // ---------- exercises ----------
 function exercises() {
   const { EX, $, $$, ICON, playBtn, shuffle, setKeys } = C;
+
+  // One part of the day 0 lesson, to read and tap through.
+  EX['z-part'] = (s, box, answer) => {
+    const p = zeroPart(s.part);
+    box.innerHTML = `<p class="prompt-label">Part ${ZERO.parts.indexOf(p) + 1} of ${ZERO.parts.length}</p><h2 class="part-title">${esc(p.title)}</h2>
+      ${partHTML(p, playBtn)}<div class="scene-play"><button type="button" class="btn go">${ICON.play}<span>Hear them all</span></button></div>`;
+    const el = $('.scene-play', box), rows = $$('.says li', box);
+    $('.go', el).onclick = () => playScene(p.says.map(([who, , v]) => ({ who, vi: v })), el, (i) => rows.forEach((r, k) => r.classList.toggle('now', k === i)));
+    answer(true, '', { graded: false, neutral: true });
+    window.scrollTo(0, 0);
+  };
 
   // First meeting: sound only, words on request.
   EX['h-meet'] = (s, box, answer) => {
@@ -319,7 +340,13 @@ const raceSteps = (ids) => [{ t: 'h-race', ids, secs: 6, round: 1 }, { t: 'h-rac
 
 /** Roughly how many seconds a step takes, listening and thinking included. */
 const talk = (t) => 0.8 + t.length * 0.075;
+const reading = (html) => html.replace(/<.*?>/g, '').split(/\s+/).length / 3.5;
 function secs(s) {
+  if (s.t === 'z-part') {
+    const p = zeroPart(s.part);
+    return 2 + reading([...p.text, ...(p.after || [])].join(' ')) + (p.table || []).length * 2.5 + p.says.reduce((n, x) => n + 1.5 + 2 * talk(x[2]), 0);
+  }
+  if (s.t === 'choice') return 6 + reading(s.q) + (s.audio || s.qvi ? 1.5 * talk(s.audio || s.qvi) : 0);
   if (s.t === 'h-race') return s.ids.map(hearItem).reduce((n, x) => n + talk(x.vi) + s.secs + talk(x.rvi) + 0.8, 8);
   if (s.t === 'shadow') return 10 + 3 * talk(s.vi);
   if (s.day) {
@@ -367,6 +394,21 @@ function daySteps(id, m = mins()) {
     ...penBlock(id, m),
   ];
 }
+/** Day 0: the whole lesson at any length, then as much practice as fits. */
+function zeroSteps(m = mins()) {
+  const { shuffle } = C, its = dayItems('zero'), label = ZERO.title;
+  const ask = (q) => ({ t: 'choice', label, mistakeKey: `choice:zero:${q.audio || q.qvi || q.q}`, ...q });
+  const parts = ZERO.parts.map((p) => ({ card: { t: 'z-part', part: p.id }, first: [ask(p.q[0])], more: p.q.slice(1).map(ask) }));
+  const more = parts.map((p) => p.more), ear = chunk(shuffle(ZERO.ear).map((q) => ask({ ...q, label: 'Listen for who it is' })), 4);
+  const learn = [...its.map((it) => ({ t: 'h-meet', it })), ...shuffle(its).map((it) => ({ t: 'h-catch', it }))];
+  const talk = chunk(its, 3).map((g) => [...g.map((it) => ({ t: 'h-reply', it })), ...shuffle(g).map((it) => ({ t: 'h-say', it }))]);
+  const scene = sceneSteps('zero');
+  const got = new Set(fillTo(parts.flatMap((p) => [p.card, ...p.first]), m > 10 ? [more.flat(), ear[0], scene, ear[1], learn, ...talk] : [], LENGTHS[m]));
+  const has = (x) => (got.has(x) ? x : []);
+  // fillTo is handed the extra questions as one list, so they come in for every part or for none
+  const all = m > 10;
+  return [...parts.flatMap((p) => [p.card, ...p.first, ...(all ? p.more : [])]), ...ear.flatMap(has), ...has(learn), ...talk.flatMap(has), ...has(scene), ...penBlock('zero', m)];
+}
 function mixSteps(m = mins()) {
   const { shuffle } = C;
   const met = shuffle([...ITEMS.keys()].filter((id) => S.get().cards[id]));
@@ -383,7 +425,7 @@ function mixSteps(m = mins()) {
   return [...steps, ...extras.slice(1).filter((e) => e[0]?.t === 'h-catch').flatMap(has), ...gaps, ...has(gap2), ...say, ...has(say2), ...scene, ...has(race), ...old.flatMap(has), ...extras.filter((e) => e[0]?.t === 'shadow').flatMap(has), ...penBlock(null, m)];
 }
 /** For the tests: how long a session is reckoned to take, in minutes, not counting handwriting. */
-export const sessionPlan = (id, m) => { const all = id === 'mix' ? mixSteps(m) : daySteps(id, m), ear = all.filter((s) => !s.t.startsWith('w-')); return { all, minutes: total(ear) / 60 }; };
+export const sessionPlan = (id, m) => { const all = id === 'mix' ? mixSteps(m) : id === 'zero' ? zeroSteps(m) : daySteps(id, m), ear = all.filter((s) => !s.t.startsWith('w-')); return { all, minutes: total(ear) / 60 }; };
 
 // ---------- pages ----------
 export function installHear(ctx) {
@@ -400,7 +442,7 @@ export function installHear(ctx) {
     if (P.session(go)?.n <= 1) P.restart(go); // opened but nothing answered: nothing to lose, so it takes the new length
     const half = P.session(go), m = mins(), pen = penWhat(m);
     return `<section class="len"><h2 id="len-h">How long have you got?</h2><div class="seg" role="group" aria-labelledby="len-h">${Object.keys(LENGTHS).map((n) => `<button type="button" data-mins="${n}" aria-pressed="${+n === m}">${n}<span class="sr"> minutes</span></button>`).join('')}</div>
-      <p class="muted">${m} minutes. ${ABOUT[m]}${pen ? ` ${pen} to write by hand. Have a pen and paper ready.` : ''}</p>
+      <p class="muted">${m} minutes. ${(id === 'zero' ? ABOUT_ZERO : ABOUT)[m]}${pen ? ` ${pen} to write by hand. Have a pen and paper ready.` : ''}</p>
       ${half ? `<p class="hint-line">You're ${half.n} of ${half.of} through this one, so a new length starts next time. <button type="button" class="link-btn len-over">Start this one over</button></p>` : ''}</section>`;
   };
   const wireLen = (id) => {
@@ -417,16 +459,19 @@ export function installHear(ctx) {
     if (!chosen()) {
       view.innerHTML = `${head('Listen and speak', '', '#/practice')}
         <p class="prompt">First: what do the two of you call each other?</p>
-        <p class="sub">Vietnamese couples use anh, em or chị instead of "you" and "I". Pick yours and every sentence will be the one you'd really hear. You can change it later.</p>${pairPicker()}`;
+        <p class="sub">Vietnamese couples use anh, em or chị instead of "you" and "I". Pick yours and every sentence will be the one you'd really hear. You can change it later.</p>${pairPicker()}
+        <p class="hint-line">Not sure what these mean? <a href="#/practice/hear/zero">Day 0 explains who to call what</a>.</p>`;
       wirePair();
       return;
     }
     const n = hearNext(), back = due().length;
     view.innerHTML = `${head('Listen and speak', 'Understand what people say to you, then answer.', '#/practice')}
-      <section class="actions one"><a class="action primary wide" href="#/practice/hear/${n.id}/go"><small>${n.doneToday ? 'Done for today. If you want more:' : n.mix ? 'Today' : `Today, day ${n.n} of ${n.of}`}</small><strong>${esc(n.title)}</strong>
-      <span>${n.mix ? back ? `${Math.min(back, MIX_AT)} phrases to bring back, and one conversation` : 'Phrases you\'ve met, and one conversation' : back ? `6 new phrases, and ${Math.min(back, mins() > 10 ? 8 : 4)} from earlier days` : '6 new phrases and one conversation'}</span></a></section>
+      <section class="actions one"><a class="action primary wide" href="#/practice/hear/${n.id}/go"><small>${n.doneToday ? 'Done for today. If you want more:' : n.mix ? 'Today' : n.zero ? 'Start here, day 0' : `Today, day ${n.n} of ${n.of}`}</small><strong>${esc(n.title)}</strong>
+      <span>${n.zero ? 'All the words for "I" and "you", and when to use them' : n.mix ? back ? `${Math.min(back, MIX_AT)} phrases to bring back, and one conversation` : 'Phrases you\'ve met, and one conversation' : back ? `6 new phrases, and ${Math.min(back, mins() > 10 ? 8 : 4)} from earlier days` : '6 new phrases and one conversation'}</span></a></section>
       ${lenPicker(n.id)}
       <p class="hear-count"><b>${known()}</b> of ${ITEMS.size} phrases recognised by ear on a later day</p>
+      <h2 class="mode-head">Before day 1</h2>
+      <ol class="pat-list hear-days"><li><a href="#/practice/hear/zero"><b class="day-n">0</b><div><strong>${esc(ZERO.title)}</strong><span class="muted">Pronouns, <span lang="vi">${esc(ZERO.vi)}</span></span></div>${prog('zero') ? `<span class="kw-done" title="Done">${ICON.check}</span>` : ''}</a></li></ol>
       ${[['The first twelve days', 0, HALF], ['The next twelve: longer and quicker', HALF, DAYS.length]].map(([name, from, to]) => `<h2 class="mode-head">${name}</h2>
       <ol class="pat-list hear-days">${DAYS.slice(from, to).map((d, i) => `<li><a href="#/practice/hear/${d.id}"><b class="day-n">${from + i + 1}</b><div><strong>${esc(d.title)}</strong><span class="muted">${H.who[d.who]}, <span lang="vi">${esc(d.vi)}</span></span></div>${prog(d.id) ? `<span class="kw-done" title="Done">${ICON.check}</span>` : ''}</a></li>`).join('')}</ol>`).join('')}
       <h2 class="mode-head">When you're ready</h2>
@@ -484,6 +529,22 @@ export function installHear(ctx) {
     upd();
   });
 
+  // Day 0: start it, or open any part to look something up.
+  route(/^\/practice\/hear\/zero$/, () => {
+    const done = prog('zero'), on = chosen()?.id === 'anh-em';
+    view.innerHTML = `${head(ZERO.title, `Day 0. Pronouns, <span lang="vi">${esc(ZERO.vi)}</span>`)}
+      <p>${esc(ZERO.tip)}</p>
+      <a class="btn primary wide" href="#/practice/hear/zero/go">${done ? 'Do this day again' : 'Start'}</a>
+      ${lenPicker('zero')}
+      ${chosen() && !on ? `<p class="hint-line">This day uses anh and em for the two of you. The other days are set to "${esc(chosen().label)}". <button type="button" class="link-btn use-anh">Use anh and em everywhere</button></p>` : ''}
+      <h2>Look something up</h2>
+      ${partsHTML(playBtn)}
+      <p class="pen-link"><a href="#/practice/write/d-zero">Write this day's words by hand</a></p>`;
+    wireLen('zero');
+    const b = $('.use-anh', view);
+    if (b) b.onclick = () => { S.setSetting('pair', 'anh-em'); Y.scheduleSync(); build(); render(); };
+  });
+
   route(/^\/practice\/hear\/([\w-]+)$/, (id) => {
     const d = DAYS.find((x) => x.id === id);
     if (!d || !chosen()) return go('#/practice/hear');
@@ -501,6 +562,7 @@ export function installHear(ctx) {
   });
 
   route(/^\/practice\/hear\/([\w-]+)\/go$/, (id) => {
+    if (id === 'zero' && !chosen()) { S.setSetting('pair', 'anh-em'); Y.scheduleSync(); build(); } // what this day teaches
     if (!chosen()) return go('#/practice/hear');
     if (id === 'speech') {
       const ids = (S.get().settings.speech || ['o1', 'm1', 'm2', 'e1']).filter((x) => SPEECH.has(x));
@@ -508,16 +570,19 @@ export function installHear(ctx) {
       const steps = [...ids.map((x) => ({ t: 'shadow', ...SPEECH.get(x) })), { t: 'h-speech', ids }];
       return runSession(steps, { exit: '#/practice/hear/speech', finish: (score, gained) => { finishXP(5 + gained); return { xp: 5 + gained, back: '#/practice/hear/speech' }; } });
     }
-    const day = DAYS.find((x) => x.id === id);
+    const day = ALL.find((x) => x.id === id), zero = id === 'zero';
     if (id !== 'mix' && !day) return go('#/practice/hear');
-    const steps = day ? daySteps(id) : mixSteps();
+    const steps = zero ? zeroSteps() : day ? daySteps(id) : mixSteps();
     if (!steps.length) return go('#/practice/hear');
+    // a short day 0 leaves its phrases out, so they shouldn't turn up later as if they'd been met
+    const met = !zero || (P.session(`/practice/hear/${id}/go`)?.data?.queue || steps).some((s) => s.t === 'h-meet');
     runSession(steps, {
-      exit: '#/practice/hear',
+      exit: zero ? '#/practice/hear/zero' : '#/practice/hear',
       finish: (score, gained) => {
         S.markDone(key(id), score);
-        if (day) dayItems(id).forEach((x) => S.ensureCard(x.id));
+        if (day && met) dayItems(id).forEach((x) => S.ensureCard(x.id));
         finishXP(10 + gained);
+        if (zero) { const n = hearNext(); return { xp: 10 + gained, back: '#/practice/hear/zero', nextHref: `#/practice/hear${n.mix ? '' : `/${n.id}`}`, nextLabel: n.mix ? 'On to the other days' : `On to day ${n.n}`, nextEn: true }; }
         return { xp: 10 + gained, back: '#/practice/hear', nextHref: day ? `#/practice/hear/ai?d=${id}` : null, nextLabel: 'Talk about it with an AI app', nextEn: true };
       },
     });

@@ -377,6 +377,7 @@ function pronouns() {
       <header class="page-head"><a class="back" href="#/practice" aria-label="Practice">${ICON.back}</a><div><h1>Who to call what</h1></div></header>
       <p class="sub">Vietnamese has no single word for "you" and "I". You use family words picked by the other person's age and gender compared with yours, and call yourself the matching word.</p>
       <a class="btn primary wide" href="#/practice/pronouns/go">Practise with real situations</a>
+      <p class="hint-line"><a href="#/practice/hear/zero">Day 0 of Listen and speak</a> teaches all of this in depth.</p>
       <table class="pron-table">
         <thead><tr><th>Call them</th><th>When they are…</th><th>Call yourself</th></tr></thead>
         <tbody>${PRONOUNS.table.map(([w, who, self]) => `<tr><td>${vi(w)} ${playBtn(w)}</td><td>${esc(who)}</td><td lang="vi">${esc(self)}</td></tr>`).join('')}</tbody>

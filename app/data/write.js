@@ -24,6 +24,7 @@ window.WRITE = {
   ],
   // Five key words for each day of Listen and speak. Every one is heard or said in that day's phrases.
   days: {
+    zero: [['bác', 'you, to her mum or dad'], ['con', 'I, to her mum or dad'], ['chị', 'older sister'], ['tụi mình', 'we, us'], ['mọi người', 'everyone']],
     hello: [['mệt', 'tired'], ['ăn cơm', 'to have a meal'], ['hôm nay', 'today'], ['ngủ ngon', 'to sleep well'], ['về nhà', 'to go home']],
     rescue: [['hiểu', 'to understand'], ['nói chậm', 'to speak slowly'], ['nói lại', 'to say again'], ['nghĩa là gì', 'what does it mean'], ['tiếng Việt', 'Vietnamese (language)']],
     sweet: [['nhớ', 'to miss, to remember'], ['thương', 'to love, to care for'], ['ôm', 'to hug'], ['dễ thương', 'cute, lovely'], ['yêu', 'to love (a partner)']],
