@@ -123,7 +123,8 @@ function exercises() {
       tl.appendChild(b);
     });
     const finish = (ok) => { $$('button', box).forEach((b) => (b.disabled = true)); answer(ok, `${viG(s.vi)} ${playBtn(s.vi)}`); speak(s.vi); };
-    chk.onclick = () => finish($$('.tile', built).map((b) => b.textContent).join(' ') === words.join(' '));
+    const right = [s.vi, ...(s.alt || [])].map(normAnswer); // some sentences work in more than one order
+    chk.onclick = () => finish(right.includes($$('.tile', built).map((b) => b.textContent).join(' ')));
     $('.skip', box).onclick = () => finish(false);
   };
 
