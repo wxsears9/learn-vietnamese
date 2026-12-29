@@ -65,6 +65,7 @@ export function label(hash) {
       const n = (window.HEAR?.days || []).findIndex((x) => x.id === c) + 1;
       t = 'Listen and speak'; kind = c === 'zero' ? 'Day 0' : n ? `Day ${n}` : c === 'mix' ? 'Mixed review' : 'Practice';
     }
+    else if (b === 'pics') { t = 'Pictures'; kind = c === 'mix' ? 'Mixed review' : c === 'credits' ? 'Who took the photos' : c ? find(window.PICTURES, c, (x) => x.title) : 'Words with photos'; }
     else if (b === 'write') {
       const day = [window.HEAR?.zero, ...(window.HEAR?.days || [])].find((x) => x && 'd-' + x.id === c), kw = (window.KEYWORDS || []).find((g) => 'k-' + g.id === c);
       t = 'Handwriting'; kind = day ? day.title : kw ? kw.title : c === 'letters' ? 'Letters and accents' : 'Pen and paper';

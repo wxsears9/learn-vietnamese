@@ -5,6 +5,7 @@ import { esc, normAnswer } from './viet.js';
 import { speak } from './speech.js';
 import { glossHTML } from './gloss.js';
 import { hearPhrases } from './hear.js';
+import { picPhrases } from './pics.js';
 
 // What they read out for the AI copy: about 7 seconds, with all six tones in it.
 export const SAMPLE_TEXT = 'Chào bạn, hôm nay trời đẹp quá. Mình đi uống cà phê, rồi đi dạo một chút nhé. Bạn có muốn ăn phở không?';
@@ -40,6 +41,7 @@ export function installVoice(C) {
     groups().forEach((g) => g.items.forEach(([v]) => add(v)));
     for (const d of window.DIALOGUES) for (const l of d.lines) (l[3] || []).forEach(add);
     hearPhrases().forEach(add);
+    picPhrases().forEach(add);
     return [...all.values()];
   }
   const doneIn = (g) => g.items.filter(([v]) => V.hasReal(v)).length;

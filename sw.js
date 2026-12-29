@@ -1,13 +1,14 @@
 // Offline support. Bump VERSION whenever app files change so phones pick up the update.
-const VERSION = 'v32';
+const VERSION = 'v33';
 const SHELL = `htv-shell-${VERSION}`;
 const DICT = 'htv-dict-v2'; // keep in step with DICT_CACHE in js/dict.js
 const VENDOR = 'htv-vendor-v1';
+const PICS = 'htv-pics-v1'; // photos, kept from one version to the next. Give a changed photo a new file name. In step with PHOTOS in js/pics.js
 
 const SHELL_FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/fonts.css',
-  'js/app.js', 'js/extra.js', 'js/hear.js', 'js/day0.js', 'js/write.js', 'js/typing.js', 'js/gloss.js', 'js/place.js', 'js/voice.js', 'js/voicepage.js', 'js/store.js', 'js/viet.js', 'js/speech.js', 'js/dict.js', 'js/translate.js', 'js/sync.js', 'js/mt-worker.js',
-  'data/lessons.js', 'data/keywords.js', 'data/patterns.js', 'data/pronouns.js', 'data/sounds.js', 'data/stories.js', 'data/dialogues.js', 'data/hear.js', 'data/day0.js', 'data/write.js', 'data/gloss.js',
+  'js/app.js', 'js/extra.js', 'js/hear.js', 'js/day0.js', 'js/write.js', 'js/pics.js', 'js/typing.js', 'js/gloss.js', 'js/place.js', 'js/voice.js', 'js/voicepage.js', 'js/store.js', 'js/viet.js', 'js/speech.js', 'js/dict.js', 'js/translate.js', 'js/sync.js', 'js/mt-worker.js',
+  'data/lessons.js', 'data/keywords.js', 'data/patterns.js', 'data/pronouns.js', 'data/sounds.js', 'data/stories.js', 'data/dialogues.js', 'data/hear.js', 'data/day0.js', 'data/write.js', 'data/pictures.js', 'data/pic-credits.json', 'data/gloss.js',
   'dict/manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'fonts/hand-latin.woff2', 'fonts/hand-latin-ext.woff2', 'fonts/hand-vietnamese.woff2', 'fonts/joined.woff2',
@@ -49,6 +50,8 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(cacheFirst(DICT, e.request));
   } else if (path.includes('/vendor/')) {
     e.respondWith(cacheFirst(VENDOR, e.request));
+  } else if (path.includes('/pics/')) {
+    e.respondWith(cacheFirst(PICS, e.request).catch(() => new Response('Offline', { status: 503 })));
   } else if (e.request.mode === 'navigate') {
     // the page itself also comes from this version's copy, to match its scripts
     e.respondWith((async () => (await (await caches.open(SHELL)).match('index.html')) || fetch(e.request))());
