@@ -14,11 +14,14 @@ git push origin main && git push origin $(git subtree split --prefix app):refs/h
 
 ## What's in it
 
+- **The map**: the app opens on Vietnam's north to south railway. Each of the 24 days (and day 0) is a stop, from Bắc Ninh to Sài Gòn. The train waits at the next day to do, and finishing it moves the train on. Any stop can be tapped and started at any time, in any order. Swipe sideways to go from stop to stop.
+- **Four tabs**: Map, Explore (everything else in the app), Album and Dictionary.
+- **Album**: the 164 picture words and the towns passed so far. A word's photo turns from grey to colour once it's learned.
 - **31 lessons in 9 units**: tones, greetings, numbers, family, food and restaurants, time, verbs and tenses, classifiers, shopping, directions, weather, health, feelings, home, work, hobbies, travel, comparisons, connectors and sentence particles. That's about 550 words and 160 phrases. Each lesson has notes, vocabulary with audio, and exercises: multiple choice, listening, typing and sentence building.
 - **Northern and Southern Vietnamese**: switch in Settings. Words that differ (bố/ba, đắt/mắc, bát/chén…) show your dialect first and the other one underneath.
 - **Tone colours**: every Vietnamese syllable is coloured by its tone, and there is a tone trainer with pitch-contour drawings.
 - **Flashcards with spaced repetition** (SM-2 style): words from finished lessons, plus any word you save from the dictionary.
-- **Beginner** (the first tab in Lessons): day 0 on who to call what, and a 10-part guide to word order. Sentences sit in columns with each word's meaning under it, so a question and its answer can be compared slot by slot. Each part has three optional quick questions. Today links to it until it's finished.
+- **Beginner** (the first tab in Lessons): day 0 on who to call what, and a 10-part guide to word order. Sentences sit in columns with each word's meaning under it, so a question and its answer can be compared slot by slot. Each part has three optional quick questions.
 - **Key words**: 149 words in 13 groups. First the grammar glue words (không, chưa, rồi, là, ở, đã, đang, sẽ, được, phải, gì, đâu, nhé, ạ…), then common words by topic. Each has a note on how to use it, patterns and example sentences. You learn each sentence and then type it back from memory.
 - **Forgiving typing**: tone and letter buttons (á à ả ã ạ ă â ê ô ơ ư đ) under every Vietnamese text box, so no Vietnamese keyboard is needed. Answers with missing tones or a small typo still pass, with the slips marked.
 - **Sentence patterns**: 17 core sentence shapes, each drilled by putting the words in order and then typing the sentence.
@@ -27,8 +30,8 @@ git push origin main && git push origin $(git subtree split --prefix app):refs/h
 - **Word-by-word meanings**: each word's direct meaning sits under it in sentences (switch off in Settings). Questions leave it out until you've answered.
 - **Listen and speak**: twenty-four days, each in the length you choose (10, 15, 20, 25 or 30 minutes; the longer ones end with handwriting; the second twelve have longer, quicker phrases) of understanding everyday Vietnamese by ear, then answering. Sound first, sound-alike word picks, whole conversations, answers from memory, and a timed round. Starts with day 0, an in-depth lesson on who to call what (pronouns): eight parts with examples, questions and a page to look things up in later. Includes a ready-made message for a free AI voice app, a few lines to learn by heart, and the research behind it.
 - **Handwriting**: pen-and-paper practice. Copy a word once with its English next to it, then write it from memory (from the English or from the sound), compare and mark yourself. Letters and accents, five key words and the phrases from day 0 and each of the 24 days, and all the key words, on their own review schedule. Two looks (plain, slate), clear print plus the joined-up style taught in Vietnamese schools, and the research behind it.
-- **Pictures**: 164 everyday words in 14 topics (food, home, clothes, getting around, places, Vietnam, animals and more), each with a real photo and an example sentence. Meet four words, pick the photo you hear, then name each photo from memory. Finished topics join the flashcards with their photos, and a mix goes over everything met so far. The photos save themselves for offline use (about 8 MB) the first time the page opens.
-- **Current tab**: goes back to the exact question or line you were on, even after closing the app.
+- **Pictures**: 164 everyday words in 14 topics (food, home, clothes, getting around, places, Vietnam, animals and more), each with a real photo and an example sentence. Meet four words, pick the photo you hear, then name each photo from memory. Finished topics join the flashcards with their photos, and a mix goes over everything met so far. All the app's photos save themselves for offline use.
+- **Carry on**: a button on Map and Explore goes back to the exact question or line you were on, even after closing the app.
 - **Real voice**: record someone saying the app's phrases and hear them instead of the device voice. Optionally make an AI copy of their voice on a Mac for the other sentences. Recordings stay on your devices. Only record someone who has agreed to it.
 - **Daily goal, XP and streak.**
 - **Dictionary**: 106,065 English→Vietnamese and 40,093 Vietnamese→English entries, fully offline. Accents are optional when searching. Vietnamese→English comes mainly from Wiktionary; each English entry starts with its common translations (hand-checked for the most frequent words in `tools/common_en_vi.tsv`, otherwise picked where Wiktionary and FVDP agree).
@@ -49,19 +52,25 @@ app/                 the whole website (deploy this folder)
   data/order.js, js/order.js   Beginner and the word order guide: its parts, example sentences and questions
   data/write.js, js/write.js   handwriting: the words, exercises and review (fonts: Patrick Hand and Playwrite Việt Nam, both SIL OFL, licences in fonts/)
   data/pictures.js, js/pics.js, pics/   picture words: topics and sentences, the exercises, and the photos (560 px squares, named by word id)
-  data/pic-credits.json  who took each photo and its licence (shown at Practice → Pictures → Who took the photos)
+  data/pic-credits.json  who took each photo and its licence (shown on the "Who took the photos" page)
+  js/map.js          the map, the stop pages, Explore, the Album and word pages
+  js/look.js, css/look.css     the photo and colour behind each page, and the full-screen layout
+  data/line.js       which photo goes with each day and page, and the towns along the line
+  data/map.js        the coast and railway shapes, built by tools/build_map.py
+  pics/big/, pics/stop/        full-screen photos and town photos
   data/gloss.js      word meanings, plus fixes for single sentences (rules are in js/gloss.js)
   js/place.js        remembers where you were; js/voice.js, voicepage.js  recordings and AI clips (kept in IndexedDB)
   dict/              dictionary shards built by tools/build_dict.py
   vendor/transformers/  transformers.js 3.8.1 + ONNX runtime (on-device translation)
   sw.js              offline caching (bump VERSION when you change files)
+tools/build_map.py   rebuilds data/map.js from Natural Earth map data
 tools/build_dict.py  rebuilds dict/ from FVDP, Wiktionary (kaikki.org JSONL), the lesson words and tools/common_en_vi.tsv
 tools/export_lesson_words.mjs  exports the lesson vocabulary for build_dict.py
 ```
 
 ## AI copy of a voice
 
-In the app: Practice → Real voice, record the sample and save the file to Downloads. Then double-click `tools/voice/make-voice.command`. It uses VieNeu-TTS v3 Turbo (Apache-2.0), runs on the Mac, and downloads about 1.4 GB the first time into `voice/`, which git ignores. Add the resulting `viet-ai-voice.json` in the app on each device.
+In the app: Explore → Real voice, record the sample and save the file to Downloads. Then double-click `tools/voice/make-voice.command`. It uses VieNeu-TTS v3 Turbo (Apache-2.0), runs on the Mac, and downloads about 1.4 GB the first time into `voice/`, which git ignores. Add the resulting `viet-ai-voice.json` in the app on each device.
 
 ## Run locally
 
@@ -87,7 +96,8 @@ For voices, make sure a Vietnamese voice is installed:
 
 ## Credits
 
-- Photos in Pictures: Wikimedia Commons, by many photographers, under CC0, public domain, CC BY or CC BY-SA. Each was cropped to a square and made smaller; every author, licence and source is in `app/data/pic-credits.json` and on the credits page in the app.
+- Map: Natural Earth (public domain).
+- Photos: Wikimedia Commons, by many photographers, under CC0, public domain, CC BY or CC BY-SA. Each was made smaller and most were cropped; every author, licence and source is in `app/data/pic-credits.json` and on the credits page in the app.
 - Dictionary: Wiktionary (CC BY-SA 4.0, via kaikki.org) and the Free Vietnamese Dictionary Project (Hồ Ngọc Đức and contributors), GPL.
 - Translation models: Helsinki-NLP OPUS-MT (`Xenova/opus-mt-en-vi`, `Xenova/opus-mt-vi-en`), CC-BY 4.0.
 - Optional voice copy: VieNeu-TTS (Apache-2.0).

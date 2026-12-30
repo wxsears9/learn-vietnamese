@@ -7,6 +7,8 @@ import { speak, canListen, listen, hush } from './speech.js';
 import { source } from './voice.js';
 import { glossHTML, hint } from './gloss.js';
 import { penBlock, penWhat } from './write.js';
+import { arrival } from './map.js';
+import { bg, dayPhoto, tint } from './look.js';
 import { hintZero, zeroPhrases, zeroPart, partHTML, partsHTML } from './day0.js';
 
 const H = window.HEAR, DAYS = H.days;
@@ -18,16 +20,6 @@ const HALF = 12; // days after this one are longer, and spoken quicker
 const MIX_AT = 12; // this many waiting: spend the day on them instead of adding more
 // How long a session lasts. Minutes chosen -> minutes of listening and speaking; the rest is handwriting (js/write.js).
 const LENGTHS = { 10: 10, 15: 15, 20: 15, 25: 17, 30: 18.5 };
-const ABOUT = {
-  10: 'The day\'s phrases and its conversation, without the speed rounds.',
-  15: 'The full day, with speed rounds and more from earlier days.',
-  20: 'The full day, then', 25: 'A bit more listening, then', 30: 'The most listening, then',
-};
-const ABOUT_ZERO = {
-  10: 'The whole lesson, with a question after each part.',
-  15: 'The whole lesson with more questions, then practice by ear and a conversation.',
-  20: 'The lesson, the practice and the conversation, then', 25: 'The lesson and more practice, then', 30: 'The lesson and the most practice, then',
-};
 export const mins = () => (LENGTHS[S.get().settings.mins] ? +S.get().settings.mins : 15);
 let C = null, built = '';
 
@@ -100,6 +92,18 @@ export function hearNext() {
     zero, mix, doneToday, done: DAYS.filter((d) => prog(d.id)).length, mins: mins(),
   };
 }
+
+/** Day 0 and the 24 days, in order. */
+export const dayList = () => ALL.map((d) => ({ id: d.id, title: d.title, vi: d.vi, done: !!prog(d.id) }));
+/** A day left part way through: { n, of }. One that was opened with nothing answered doesn't count, so it takes a new length. */
+export function half(id) {
+  const go = `/practice/hear/${id}/go`, s = P.session(go);
+  if (s && s.n <= 1) { P.restart(go); return null; }
+  return s;
+}
+/** The lengths a session can be, the one chosen, and what there is to write by hand at that length. */
+export const lengths = () => ({ all: Object.keys(LENGTHS).map(Number), now: mins(), pen: penWhat(mins()) });
+let want = null; // where they were going when we had to ask what they call each other
 
 // ---------- small helpers ----------
 const vi = (t) => `<span class="vi" lang="vi">${toneHTML(t)}</span>`;
@@ -436,53 +440,27 @@ export function installHear(ctx) {
   const { route, view, $, $$, ICON, go, render, runSession, playBtn } = C;
   const head = (title, sub = '', back = '#/practice/hear') => `<header class="page-head"><a class="back" href="${back}" aria-label="Back">${ICON.back}</a><div><h1>${esc(title)}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div></header>`;
   const pairPicker = () => `<div class="choices pair-pick">${H.pairs.map((p) => `<button class="choice" data-pair="${p.id}"${chosen()?.id === p.id ? ' aria-pressed="true"' : ''}>${esc(p.label)}</button>`).join('')}</div>`;
-  // how long today's session should be, and what that means
-  const lenPicker = (id) => {
-    const go = `/practice/hear/${id}/go`;
-    if (P.session(go)?.n <= 1) P.restart(go); // opened but nothing answered: nothing to lose, so it takes the new length
-    const half = P.session(go), m = mins(), pen = penWhat(m);
-    return `<section class="len"><h2 id="len-h">How long have you got?</h2><div class="seg" role="group" aria-labelledby="len-h">${Object.keys(LENGTHS).map((n) => `<button type="button" data-mins="${n}" aria-pressed="${+n === m}">${n}<span class="sr"> minutes</span></button>`).join('')}</div>
-      <p class="muted">${m} minutes. ${(id === 'zero' ? ABOUT_ZERO : ABOUT)[m]}${pen ? ` ${pen} to write by hand. Have a pen and paper ready.` : ''}</p>
-      ${half ? `<p class="hint-line">You're ${half.n} of ${half.of} through this one, so a new length starts next time. <button type="button" class="link-btn len-over">Start this one over</button></p>` : ''}</section>`;
-  };
-  const wireLen = (id) => {
-    $$('[data-mins]', view).forEach((b) => (b.onclick = () => {
-      S.setSetting('mins', +b.dataset.mins); Y.scheduleSync();
-      const y = window.scrollY; render(); window.scrollTo(0, y); $(`[data-mins="${b.dataset.mins}"]`, view)?.focus({ preventScroll: true });
-    }));
-    const over = $('.len-over', view);
-    if (over) over.onclick = () => { P.restart(`/practice/hear/${id}/go`); render(); };
-  };
-  const wirePair = () => $$('[data-pair]', view).forEach((b) => (b.onclick = () => { S.setSetting('pair', b.dataset.pair); Y.scheduleSync(); build(); render(); }));
+  const wirePair = () => $$('[data-pair]', view).forEach((b) => (b.onclick = () => { S.setSetting('pair', b.dataset.pair); Y.scheduleSync(); build(); const to = want || '#/practice/hear'; want = null; go(to); }));
+  const askPair = () => { want = location.hash; location.replace('#/practice/hear/pair'); };
 
   route(/^\/practice\/hear$/, () => {
-    if (!chosen()) {
-      view.innerHTML = `${head('Listen and speak', '', '#/practice')}
-        <p class="prompt">First: what do the two of you call each other?</p>
-        <p class="sub">Vietnamese couples use anh, em or chị instead of "you" and "I". Pick yours and every sentence will be the one you'd really hear. You can change it later.</p>${pairPicker()}
-        <p class="hint-line">Not sure what these mean? <a href="#/practice/hear/zero">Day 0 explains who to call what</a>.</p>`;
-      wirePair();
-      return;
-    }
-    const n = hearNext(), back = due().length;
-    view.innerHTML = `${head('Listen and speak', 'Understand what people say to you, then answer.', '#/practice')}
-      <section class="actions one"><a class="action primary wide" href="#/practice/hear/${n.id}/go"><small>${n.doneToday ? 'Done for today. If you want more:' : n.mix ? 'Today' : n.zero ? 'Start here, day 0' : `Today, day ${n.n} of ${n.of}`}</small><strong>${esc(n.title)}</strong>
-      <span>${n.zero ? 'All the words for "I" and "you", and when to use them' : n.mix ? back ? `${Math.min(back, MIX_AT)} phrases to bring back, and one conversation` : 'Phrases you\'ve met, and one conversation' : back ? `6 new phrases, and ${Math.min(back, mins() > 10 ? 8 : 4)} from earlier days` : '6 new phrases and one conversation'}</span></a></section>
-      ${lenPicker(n.id)}
-      <p class="hear-count"><b>${known()}</b> of ${ITEMS.size} phrases recognised by ear on a later day</p>
-      <h2 class="mode-head">Before day 1</h2>
-      <ol class="pat-list hear-days"><li><a href="#/practice/hear/zero"><b class="day-n">0</b><div><strong>${esc(ZERO.title)}</strong><span class="muted">Pronouns, <span lang="vi">${esc(ZERO.vi)}</span></span></div>${prog('zero') ? `<span class="kw-done" title="Done">${ICON.check}</span>` : ''}</a></li></ol>
-      ${[['The first twelve days', 0, HALF], ['The next twelve: longer and quicker', HALF, DAYS.length]].map(([name, from, to]) => `<h2 class="mode-head">${name}</h2>
-      <ol class="pat-list hear-days">${DAYS.slice(from, to).map((d, i) => `<li><a href="#/practice/hear/${d.id}"><b class="day-n">${from + i + 1}</b><div><strong>${esc(d.title)}</strong><span class="muted">${H.who[d.who]}, <span lang="vi">${esc(d.vi)}</span></span></div>${prog(d.id) ? `<span class="kw-done" title="Done">${ICON.check}</span>` : ''}</a></li>`).join('')}</ol>`).join('')}
-      <h2 class="mode-head">When you're ready</h2>
-      <ul class="mode-list">
-        <li><a href="#/practice/hear/ai"><strong>Talk with an AI app</strong><span>Copy a ready-made message, paste it into a free voice app, and have the conversation for real.</span></a></li>
-        <li><a href="#/practice/hear/speech"><strong>Something to say to her</strong><span>Choose a few lines and learn them by heart for the day you surprise her.</span></a></li>
-        <li><a href="#/practice/hear/why"><strong>Why it works this way</strong><span>The research behind each part, and where it's thin.</span></a></li>
-      </ul>
-      <p class="hint-line hear-pair">You call each other: ${esc(chosen().label)}. <button type="button" class="link-btn change">Change</button></p><div class="pair-box" hidden>${pairPicker()}</div>`;
-    wireLen(n.id);
-    $('.change', view).onclick = () => { const b = $('.pair-box', view); b.hidden = !b.hidden; if (!b.hidden) b.scrollIntoView({ block: 'nearest' }); };
+    const days = dayList(), next = hearNext();
+    view.innerHTML = `<header class="wall-head"><h1>All the stops</h1><p class="sub">One lesson at each. Take them in order, or start with any you like.</p></header>
+      <ol class="days">${days.map((d, i) => `<li><a href="#/practice/hear/${d.id}"${d.id === next.id ? ' class="now"' : ''} style="--t:${tint(dayPhoto(d.id))}"><i style="${bg(dayPhoto(d.id), true)}"></i>
+        <span><small>${i ? `Day ${i}` : 'Day 0'}, <span lang="vi">${esc(window.MAP.stops[i][0])}</span></small><b lang="vi">${esc(d.vi)}</b><small>${esc(d.title)}</small></span>${d.done ? `<em title="Done">${ICON.check}</em>` : ''}</a></li>`).join('')}</ol>
+      ${known() ? `<p class="wall-foot"><b>${known()}</b> of ${ITEMS.size} phrases recognised by ear on a later day.</p>` : ''}
+      <ul class="rows">
+        <li><a href="#/practice/hear/ai">Talk with an AI app</a></li>
+        <li><a href="#/practice/hear/speech">Something to say to her</a></li>
+        <li><a href="#/practice/hear/why">Why it works this way</a></li>
+        <li><a href="#/practice/hear/pair">What you call each other${chosen() ? `: ${esc(chosen().label)}` : ''}</a></li>
+      </ul>`;
+  });
+
+  route(/^\/practice\/hear\/pair$/, () => {
+    view.innerHTML = `${head(want ? 'First: what do the two of you call each other?' : 'What you call each other')}
+      <p>Vietnamese couples use anh, em or chị instead of "you" and "I". Pick yours and every sentence will be the one you'd really hear. You can change it later.</p>${pairPicker()}
+      <p class="hint-line">Not sure what these mean? <a href="#/practice/hear/zero">Day 0 explains who to call what</a>.</p>`;
     wirePair();
   });
 
@@ -529,41 +507,36 @@ export function installHear(ctx) {
     upd();
   });
 
-  // Day 0: start it, or open any part to look something up.
-  route(/^\/practice\/hear\/zero$/, () => {
-    const done = prog('zero'), on = chosen()?.id === 'anh-em';
-    view.innerHTML = `${head(ZERO.title, `Day 0. Pronouns, <span lang="vi">${esc(ZERO.vi)}</span>`)}
+  // Each day's front page, with its photo and Start, is in js/map.js. These are the pages behind it.
+  route(/^\/practice\/hear\/zero\/more$/, () => {
+    const on = chosen()?.id === 'anh-em';
+    view.innerHTML = `${head(ZERO.title, `Day 0. Pronouns, <span lang="vi">${esc(ZERO.vi)}</span>`, '#/practice/hear/zero')}
       <p>${esc(ZERO.tip)}</p>
-      <a class="btn primary wide" href="#/practice/hear/zero/go">${done ? 'Do this day again' : 'Start'}</a>
-      ${lenPicker('zero')}
       ${chosen() && !on ? `<p class="hint-line">This day uses anh and em for the two of you. The other days are set to "${esc(chosen().label)}". <button type="button" class="link-btn use-anh">Use anh and em everywhere</button></p>` : ''}
       <h2>Look something up</h2>
       ${partsHTML(playBtn)}
       <p class="pen-link"><a href="#/practice/write/d-zero">Write this day's words by hand</a></p>`;
-    wireLen('zero');
     const b = $('.use-anh', view);
     if (b) b.onclick = () => { S.setSetting('pair', 'anh-em'); Y.scheduleSync(); build(); render(); };
   });
 
-  route(/^\/practice\/hear\/([\w-]+)$/, (id) => {
+  route(/^\/practice\/hear\/([\w-]+)\/more$/, (id) => {
     const d = DAYS.find((x) => x.id === id);
-    if (!d || !chosen()) return go('#/practice/hear');
+    if (!d) return go('#/practice/hear');
+    if (!chosen()) return askPair();
     const its = dayItems(id), sc = SCENES.get(id), done = prog(id);
-    view.innerHTML = `${head(d.title, `Day ${dayN(id)}. ${H.who[d.who]}, <span lang="vi">${esc(d.vi)}</span>`)}
+    view.innerHTML = `${head(d.title, `Day ${dayN(id)}. ${H.who[d.who]}, <span lang="vi">${esc(d.vi)}</span>`, `#/practice/hear/${id}`)}
       <p>${esc(d.tip)}</p>
-      <a class="btn primary wide" href="#/practice/hear/${id}/go">${done ? 'Do this day again' : 'Start'}</a>
-      ${lenPicker(id)}
       <section class="notes"><details${done ? ' open' : ''}><summary>The phrases${done ? '' : ' (try hearing them first)'}</summary>
         <ul class="vocab hear-list">${its.map((x) => `<li>${playBtn(x.vi)}<div><p>${viG(x.vi)}</p><p class="en">${esc(x.en)}</p>${x.std ? `<p class="alt">Standard: ${vi(x.std)}</p>` : ''}<p class="ans">${viG(x.rvi)}</p><p class="en">${esc(x.ren)}</p></div></li>`).join('')}</ul></details>
       ${done ? `<details><summary>The conversation</summary><p class="muted">${esc(sc.set)}</p><ol class="chat">${sc.lines.map((l) => `<li class="${l.who === 'y' ? 'you' : 'them'}"><div class="bub"><p>${viG(l.vi)}</p><p class="en">${esc(l.en)}</p></div>${playBtn(l.vi)}</li>`).join('')}</ol></details>` : ''}</section>
       ${done ? `<p><a href="#/practice/hear/ai?d=${id}">Talk about this with an AI app</a></p>` : ''}
       <p class="pen-link"><a href="#/practice/write/d-${id}">Write this day's words by hand</a></p>`;
-    wireLen(id);
   });
 
   route(/^\/practice\/hear\/([\w-]+)\/go$/, (id) => {
     if (id === 'zero' && !chosen()) { S.setSetting('pair', 'anh-em'); Y.scheduleSync(); build(); } // what this day teaches
-    if (!chosen()) return go('#/practice/hear');
+    if (!chosen()) return askPair();
     if (id === 'speech') {
       const ids = (S.get().settings.speech || ['o1', 'm1', 'm2', 'e1']).filter((x) => SPEECH.has(x));
       if (!ids.length) return go('#/practice/hear/speech');
@@ -577,13 +550,13 @@ export function installHear(ctx) {
     // a short day 0 leaves its phrases out, so they shouldn't turn up later as if they'd been met
     const met = !zero || (P.session(`/practice/hear/${id}/go`)?.data?.queue || steps).some((s) => s.t === 'h-meet');
     runSession(steps, {
-      exit: zero ? '#/practice/hear/zero' : '#/practice/hear',
+      exit: day ? `#/practice/hear/${id}` : '#/home',
       finish: (score, gained) => {
         S.markDone(key(id), score);
         if (day && met) dayItems(id).forEach((x) => S.ensureCard(x.id));
         finishXP(10 + gained);
-        if (zero) { const n = hearNext(); return { xp: 10 + gained, back: '#/practice/hear/zero', nextHref: `#/practice/hear${n.mix ? '' : `/${n.id}`}`, nextLabel: n.mix ? 'On to the other days' : `On to day ${n.n}`, nextEn: true }; }
-        return { xp: 10 + gained, back: '#/practice/hear', nextHref: day ? `#/practice/hear/ai?d=${id}` : null, nextLabel: 'Talk about it with an AI app', nextEn: true };
+        const { card, on } = arrival(id);
+        return { xp: 10 + gained, card, nextHref: '#/home', nextLabel: on, nextEn: true, ...(zero || !day ? {} : { back: `#/practice/hear/ai?d=${id}`, backLabel: 'Talk about it with an AI app' }) };
       },
     });
   });
