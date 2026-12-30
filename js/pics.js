@@ -16,7 +16,6 @@ let C = null;
 export const picItem = (id) => ITEMS.get(id) || null;
 const topicItems = (t) => t.words.map((w) => ITEMS.get(`pic:${w[0]}`));
 const doneKey = (t) => `pics:${t.id}`;
-export const picCount = () => ({ done: TOPICS.filter((t) => S.progress(doneKey(t))).length, of: TOPICS.length });
 
 // A word can be in a lesson too (cơm, bàn, xe máy…). The same card then shows the photo, and it isn't added twice.
 const norm = (s) => s.toLowerCase().normalize('NFC').replace(/^con /, '');
@@ -28,6 +27,13 @@ export function linkLessons(all) {
   }
 }
 export const photoOf = (it) => (it ? it.img || TWIN.get(it.id)?.img || '' : '');
+/** Learned already, here or in a lesson. */
+const collected = (it) => !!S.get().cards[it.id] || [...TWIN].some(([id, p]) => p === it && S.get().cards[id]);
+const entry = (t, it) => ({ id: it.id.slice(4), it, got: collected(it), topic: t.id, topicTitle: t.title });
+/** Every word with a photo, for the album. */
+export const album = () => TOPICS.flatMap((t) => topicItems(t).map((it) => entry(t, it)));
+export const albumItem = (id) => { const t = TOPICS.find((x) => x.words.some((w) => w[0] === id)); return t ? entry(t, ITEMS.get(`pic:${id}`)) : null; };
+export const albumTopics = () => TOPICS.map((t) => ({ id: t.id, title: t.title, n: t.words.length, done: !!S.progress(doneKey(t)) }));
 function addCard(it) {
   const twin = [...TWIN].find(([id, p]) => p === it && S.get().cards[id]);
   if (!twin) S.ensureCard(it.id);
@@ -40,7 +46,7 @@ const GLOSS = new Map([...ITEMS.values()].filter((it) => it.vi !== 'đường').
 const vi = (t) => `<span class="vi" lang="vi">${toneHTML(t)}</span>`;
 const cap = (w) => w[0].toUpperCase() + w.slice(1);
 /** The example sentence, with anh / em filled in from who you said you're talking to. */
-function sentence(it) {
+export function sentence(it) {
   const w = C.viOf(it), [me, you] = pair().me;
   const words = { w, y: me, m: me, h: you, r: you };
   const text = it.v.replace(/\{([wymhr])\}/gi, (_, k) => (k === k.toLowerCase() ? words[k] : cap(words[k.toLowerCase()]))).normalize('NFC');
@@ -60,27 +66,34 @@ const photo = (it, alt = '') => `<img src="${it.img}" alt="${esc(alt)}" decoding
 export const picPhrases = () => [...ITEMS.values()].flatMap((it) => [it.vi, it.s, sentence(it).text].filter(Boolean));
 
 // ---------- saving the photos for offline use ----------
-const saving = { on: false, have: 0, of: ITEMS.size };
+// The big ones for the lessons and stops first, then the words.
+const FILES = [...new Set([...Object.values(window.DAY_PHOTOS), ...Object.keys(window.BIG_PHOTOS)])].map((id) => `pics/big/${id}.jpg`)
+  .concat(window.TOWNS.map((t, i) => t && `pics/stop/${i}.jpg`).filter(Boolean), [...ITEMS.values()].map((it) => it.img));
+const saving = { on: false, have: 0, of: FILES.length };
+let tellers = [];
 /** Photos are kept apart from the app's own files, so an app update doesn't download them all again. */
-export async function savePhotos(tell = () => {}) {
-  if (saving.on || !('caches' in window) || !('serviceWorker' in navigator)) return;
+export async function savePhotos(tell) {
+  if (tell) tellers = [tell]; // only the page on screen wants to know
+  const say = () => tellers.forEach((f) => f(saving));
+  if (saving.on) return say();
+  if (!('caches' in window) || !navigator.serviceWorker?.controller) return;
   saving.on = true;
   try {
     const cache = await caches.open(PHOTOS);
     const have = new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
-    const want = [...ITEMS.values()].map((it) => new URL(it.img, location.href)).filter((u) => !have.has(u.pathname));
-    saving.have = ITEMS.size - want.length; tell(saving);
+    const want = FILES.map((u) => new URL(u, location.href)).filter((u) => !have.has(u.pathname));
+    saving.have = FILES.length - want.length; say();
     const next = async () => {
       for (let u; (u = want.shift());) {
         const r = await fetch(u.href);
         if (!r.ok) throw new Error('photo');
         if (!(await cache.match(u.href))) await cache.put(u.href, r);
-        saving.have++; tell(saving);
+        saving.have++; say();
       }
     };
-    await Promise.all([next(), next(), next(), next()]);
+    await Promise.all([next(), next(), next()]);
   } catch { /* offline or interrupted: the rest are saved next time */ }
-  saving.on = false; tell(saving);
+  saving.on = false; say();
 }
 
 // ---------- exercises ----------
@@ -184,71 +197,49 @@ const againSteps = (items) => [...C.shuffle(items).map((it) => ({ t: 'pichear', 
 export function installPics(ctx) {
   C = ctx;
   exercises();
-  const { route, go, view, $, runSession, playBtn, ICON, viOf } = C;
-  const tick = (t) => (S.progress(doneKey(t)) ? `<span class="kw-done" title="Done">${ICON.check}</span>` : '');
+  const { route, go, view, $, runSession, ICON, viOf } = C;
   const head = (title, back, sub) => `<header class="page-head"><a class="back" href="${back}" aria-label="Back">${ICON.back}</a><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div></header>`;
 
-  route(/^\/practice\/pics$/, () => {
-    const n = picCount();
-    view.innerHTML = `${head('Pictures', '#/practice', `${ITEMS.size} everyday words, each with a photo. ${n.done} of ${n.of} topics done.`)}
-      ${n.done ? '<a class="btn primary wide" href="#/practice/pics/mix/go">Mix of words you\'ve met</a>' : ''}
-      <ul class="pic-topics">${TOPICS.map((t) => `<li><a href="#/practice/pics/${t.id}"><span class="pic-strip">${topicItems(t).slice(0, 3).map((it) => `<img src="${it.img}" alt="" loading="lazy" decoding="async">`).join('')}</span>
-        <span class="pic-name"><strong>${esc(t.title)}</strong><span lang="vi">${esc(t.vi)}</span></span>${tick(t)}</a></li>`).join('')}</ul>
-      <p class="muted pic-foot"><span class="saved"></span> <a href="#/practice/pics/credits">Who took the photos</a></p>`;
-    const el = $('.saved', view);
-    const tell = (s) => { if (el.isConnected) el.textContent = s.have >= s.of ? 'The photos are saved for offline use.' : s.on ? `Saving photos for offline use: ${s.have} of ${s.of}.` : ''; };
-    savePhotos(tell);
-  });
-
-  route(/^\/practice\/pics\/credits$/, async () => {
-    view.innerHTML = `${head('Who took the photos', '#/practice/pics')}
-      <p>These photos come from Wikimedia Commons, where people share pictures for anyone to use. Each one was cropped to a square and made smaller. Thank you to everyone here.</p><ul class="pic-credits"></ul>`;
+  /** Who took the photos. js/map.js opens it. */
+  C.credits = async () => {
+    view.innerHTML = `${head('Who took the photos', '#/album')}
+      <p>These photos come from Wikimedia Commons, where people share pictures for anyone to use. Each one was made smaller, and most were cropped. Thank you to everyone here.</p><ul class="pic-credits"></ul>`;
     const list = $('.pic-credits', view);
     try {
       const all = await (await fetch('data/pic-credits.json')).json();
       const link = (l) => { const m = /^CC (BY(?:-SA)?) ([\d.]+)/.exec(l); return m ? `https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/` : /^CC0/.test(l) ? 'https://creativecommons.org/publicdomain/zero/1.0/' : ''; };
-      list.innerHTML = [...ITEMS.values()].map((it) => {
-        const [file, by, lic] = all[it.id.slice(4)] || [];
+      const rows = [...ITEMS.values()].map((it) => [vi(viOf(it)), ...(all[it.id.slice(4)] || [])]).concat(window.TOWNS.filter(Boolean).map(([place, ...x]) => [esc(place), ...x]));
+      list.innerHTML = rows.map(([name, file, by, lic]) => {
         if (!file) return '';
         const url = link(lic);
-        return `<li>${vi(viOf(it))} <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replace(/ /g, '_'))}" target="_blank" rel="noopener">${esc(file.replace(/\.\w+$/, ''))}</a><span>${esc(by || 'Unknown')}, ${url ? `<a href="${url}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</span></li>`;
+        return `<li>${name} <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replace(/ /g, '_'))}" target="_blank" rel="noopener">${esc(file.replace(/\.\w+$/, ''))}</a><span>${esc(by || 'Unknown')}, ${url ? `<a href="${url}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</span></li>`;
       }).join('');
     } catch { list.innerHTML = '<li>The list couldn\'t be opened. Try again when you\'re online.</li>'; }
-  });
+  };
 
   route(/^\/practice\/pics\/mix\/go$/, () => {
     const met = TOPICS.filter((t) => S.progress(doneKey(t))).flatMap(topicItems);
-    if (!met.length) return go('#/practice/pics');
+    if (!met.length) return go('#/album');
     const some = C.shuffle(met).slice(0, 15);
     runSession(some.map((it, i) => ({ t: i < 7 ? 'pichear' : i < 12 ? 'picname' : 'pictype', it })), {
-      exit: '#/practice/pics',
-      finish: (score, gained) => { S.addXP(5 + gained); Y.scheduleSync(); return { xp: 5 + gained, back: '#/practice/pics' }; },
+      exit: '#/album',
+      finish: (score, gained) => { S.addXP(5 + gained); Y.scheduleSync(); return { xp: 5 + gained, back: '#/album' }; },
     });
-  });
-
-  route(/^\/practice\/pics\/([a-z]+)$/, (id) => {
-    const t = TOPICS.find((x) => x.id === id);
-    if (!t) return go('#/practice/pics');
-    const done = S.progress(doneKey(t));
-    view.innerHTML = `${head(esc(t.title), '#/practice/pics', `<span lang="vi">${esc(t.vi)}</span>`)}
-      <a class="btn primary wide" href="#/practice/pics/${t.id}/go">${done ? 'Practise again' : `Learn these ${t.words.length} words`}</a>
-      <p class="sub pic-tip">Or tap a photo to hear its word.</p>
-      <ul class="pic-grid">${topicItems(t).map((it) => `<li><button type="button" data-say="${esc(viOf(it))}">${photo(it)}<strong>${vi(viOf(it))}</strong><span>${esc(it.en)}</span></button></li>`).join('')}</ul>`;
   });
 
   route(/^\/practice\/pics\/([a-z]+)\/go$/, (id) => {
     const t = TOPICS.find((x) => x.id === id);
-    if (!t) return go('#/practice/pics');
+    if (!t) return go('#/album');
     const items = topicItems(t), again = !!S.progress(doneKey(t));
     const next = TOPICS.slice(TOPICS.indexOf(t) + 1).concat(TOPICS).find((x) => x !== t && !S.progress(doneKey(x)));
     runSession(again ? againSteps(items) : learnSteps(t), {
-      exit: `#/practice/pics/${t.id}`,
+      exit: `#/album/${t.id}`,
       finish: (score, gained) => {
         S.markDone(doneKey(t), score);
         items.forEach(addCard);
         S.addXP(10 + gained);
         Y.scheduleSync();
-        return { xp: 10 + gained, back: '#/practice/pics', ...(next ? { nextHref: `#/practice/pics/${next.id}`, nextLabel: `Next: ${next.title}`, nextEn: true } : {}) };
+        return { xp: 10 + gained, nextHref: `#/album/${t.id}`, nextLabel: 'See them in your album', nextEn: true, ...(next ? { back: `#/album/${next.id}`, backLabel: `Next: ${next.title}` } : {}) };
       },
     });
   });

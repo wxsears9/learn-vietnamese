@@ -14,8 +14,8 @@ const save = () => {
 };
 const clean = (h) => h.replace(/^#/, '');
 
-/** Pages worth coming back to. Today, Dictionary, Settings and the plain lists don't count. */
-const DEEP = /^\/(lesson\/.+|learn\/(words|patterns|sounds|order)\/.+|practice\/.+|review\/go)$/;
+/** Pages worth coming back to. The map, Dictionary, Settings and the plain lists don't count. */
+const DEEP = /^\/(lesson\/.+|learn\/(words|patterns|sounds|order)\/.+|practice\/(?!(drills|hear(\/[\w-]+)?)$).+|review\/go)$/;
 
 export function visit(hash) {
   hash = clean(hash);

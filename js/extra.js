@@ -577,8 +577,8 @@ function shadowing() {
     const st = storyId && STORIES.find((x) => x.id === storyId);
     const lines = st ? st.lines : shuffle(shadowPool()).slice(0, 8);
     runSession(lines.map(([v, e]) => ({ t: 'shadow', vi: v, en: e })), {
-      exit: st ? `#/practice/stories/${st.id}` : '#/practice',
-      finish: (score, gained) => { finishXP(5 + gained); return { xp: 5 + gained, back: st ? `#/practice/stories/${st.id}` : '#/practice' }; },
+      exit: st ? `#/practice/stories/${st.id}` : '#/practice/drills',
+      finish: (score, gained) => { finishXP(5 + gained); return { xp: 5 + gained, back: st ? `#/practice/stories/${st.id}` : '#/practice/drills' }; },
     });
   });
 }
